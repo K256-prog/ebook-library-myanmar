@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAdminUsers, useBanUser } from '@/hooks/useUsers';
+import { useAdminUsers, useBanUser, useResetUserPassword } from '@/hooks/useUsers';
 import { useBooks, useCreateBook, useDeleteBook, useUpdateBook } from '@/hooks/useBooks';
 import { Tables } from '@/integrations/supabase/types';
 import {
@@ -37,14 +37,99 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { 
   BookOpen, Users, Upload, ArrowLeft, Trash2, Ban, CheckCircle,
-  Calendar, Mail, User, Pencil
+  Calendar, Mail, User, Pencil, KeyRound, Eye, EyeOff
 } from 'lucide-react';
 import { format } from 'date-fns';
+
+function ResetPasswordDialog({ 
+  user, 
+  open, 
+  onClose 
+}: { 
+  user: { id: string; full_name: string | null } | null; 
+  open: boolean; 
+  onClose: () => void 
+}) {
+  const { toast } = useToast();
+  const resetPassword = useResetUserPassword();
+  const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !newPassword) return;
+
+    try {
+      await resetPassword.mutateAsync({ userId: user.id, newPassword });
+      toast({
+        title: 'အောင်မြင်ပါသည်',
+        description: 'စကားဝှက် ပြောင်းလဲပြီးပါပြီ',
+      });
+      setNewPassword('');
+      onClose();
+    } catch (error) {
+      toast({
+        title: 'အမှား',
+        description: error instanceof Error ? error.message : 'စကားဝှက် ပြောင်းလဲရန် မအောင်မြင်ပါ',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-primary" />
+            စကားဝှက်ပြင်ရန်
+          </DialogTitle>
+          <DialogDescription>
+            {user?.full_name || 'အသုံးပြုသူ'} အတွက် စကားဝှက်အသစ် သတ်မှတ်ပါ
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="new-password">စကားဝှက်အသစ်</Label>
+            <div className="relative">
+              <Input
+                id="new-password"
+                type={showPassword ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="စကားဝှက်အသစ် (အနည်းဆုံး ၆ လုံး)"
+                required
+                minLength={6}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              ပယ်ဖျက်ရန်
+            </Button>
+            <Button type="submit" disabled={resetPassword.isPending}>
+              {resetPassword.isPending ? 'သိမ်းဆည်းနေသည်...' : 'သိမ်းဆည်းရန်'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function UsersTable() {
   const { data: users, isLoading } = useAdminUsers();
   const banUser = useBanUser();
   const { toast } = useToast();
+  const [resetPasswordUser, setResetPasswordUser] = useState<{ id: string; full_name: string | null } | null>(null);
 
   const handleBan = async (userId: string, isBanned: boolean) => {
     try {
@@ -73,41 +158,25 @@ function UsersTable() {
   }
 
   return (
-    <div className="rounded-lg border border-border overflow-hidden">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>အမည်</TableHead>
-            <TableHead>မွေးနေ့</TableHead>
-            <TableHead>အကောင့်ဖွင့်ရက်</TableHead>
-            <TableHead>အခွင့်အရေး</TableHead>
-            <TableHead className="text-right">လုပ်ဆောင်ချက်</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {users?.map((user) => {
-            const isBanned = user.role === 'banned';
-            return (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">
+    <>
+      <ResetPasswordDialog
+        user={resetPasswordUser}
+        open={!!resetPasswordUser}
+        onClose={() => setResetPasswordUser(null)}
+      />
+      
+      {/* Mobile View */}
+      <div className="block md:hidden space-y-4">
+        {users?.map((user) => {
+          const isBanned = user.role === 'banned';
+          return (
+            <Card key={user.id} className="glass">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <User className="h-4 w-4 text-muted-foreground" />
-                    {user.full_name || 'အမည်မသိ'}
+                    <span className="font-medium">{user.full_name || 'အမည်မသိ'}</span>
                   </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    {user.birthday || '-'}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  {user.created_at 
-                    ? format(new Date(user.created_at), 'yyyy-MM-dd HH:mm')
-                    : '-'
-                  }
-                </TableCell>
-                <TableCell>
                   {user.user_role === 'admin' ? (
                     <Badge className="bg-primary">Admin</Badge>
                   ) : isBanned ? (
@@ -115,18 +184,39 @@ function UsersTable() {
                   ) : (
                     <Badge variant="secondary">User</Badge>
                   )}
-                </TableCell>
-                <TableCell className="text-right">
-                  {user.user_role !== 'admin' && (
+                </div>
+                
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Mail className="h-4 w-4" />
+                  <span className="truncate">{user.email || '-'}</span>
+                </div>
+                
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Calendar className="h-4 w-4" />
+                  <span>{user.birthday || '-'}</span>
+                </div>
+
+                {user.user_role !== 'admin' && (
+                  <div className="flex gap-2 pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setResetPasswordUser({ id: user.id, full_name: user.full_name })}
+                    >
+                      <KeyRound className="h-4 w-4 mr-1" />
+                      စကားဝှက်ပြင်ရန်
+                    </Button>
                     <Button
                       variant={isBanned ? 'outline' : 'destructive'}
                       size="sm"
+                      className="flex-1"
                       onClick={() => handleBan(user.id, isBanned)}
                     >
                       {isBanned ? (
                         <>
                           <CheckCircle className="h-4 w-4 mr-1" />
-                          ပြန်ဖွင့်ပေးရန်
+                          ပြန်ဖွင့်ရန်
                         </>
                       ) : (
                         <>
@@ -135,21 +225,110 @@ function UsersTable() {
                         </>
                       )}
                     </Button>
-                  )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+        {!users?.length && (
+          <Card className="glass">
+            <CardContent className="py-8 text-center text-muted-foreground">
+              အသုံးပြုသူ မရှိသေးပါ
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Desktop View */}
+      <div className="hidden md:block rounded-lg border border-border overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>နာမည်</TableHead>
+              <TableHead>Gmail</TableHead>
+              <TableHead>မွေးနေ့</TableHead>
+              <TableHead>အဆင့်အတန်း</TableHead>
+              <TableHead className="text-right">လုပ်ဆောင်ချက်များ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {users?.map((user) => {
+              const isBanned = user.role === 'banned';
+              return (
+                <TableRow key={user.id}>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-2">
+                      <User className="h-4 w-4 text-muted-foreground" />
+                      {user.full_name || 'အမည်မသိ'}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-muted-foreground" />
+                      {user.email || '-'}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      {user.birthday || '-'}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {user.user_role === 'admin' ? (
+                      <Badge className="bg-primary">Admin</Badge>
+                    ) : isBanned ? (
+                      <Badge variant="destructive">ပိတ်ထားသည်</Badge>
+                    ) : (
+                      <Badge variant="secondary">User</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {user.user_role !== 'admin' && (
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setResetPasswordUser({ id: user.id, full_name: user.full_name })}
+                        >
+                          <KeyRound className="h-4 w-4 mr-1" />
+                          စကားဝှက်ပြင်ရန်
+                        </Button>
+                        <Button
+                          variant={isBanned ? 'outline' : 'destructive'}
+                          size="sm"
+                          onClick={() => handleBan(user.id, isBanned)}
+                        >
+                          {isBanned ? (
+                            <>
+                              <CheckCircle className="h-4 w-4 mr-1" />
+                              ပြန်ဖွင့်ရန်
+                            </>
+                          ) : (
+                            <>
+                              <Ban className="h-4 w-4 mr-1" />
+                              ပိတ်ရန်
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {!users?.length && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                  အသုံးပြုသူ မရှိသေးပါ
                 </TableCell>
               </TableRow>
-            );
-          })}
-          {!users?.length && (
-            <TableRow>
-              <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                အသုံးပြုသူ မရှိသေးပါ
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }
 
