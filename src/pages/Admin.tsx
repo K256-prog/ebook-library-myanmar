@@ -37,7 +37,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { 
   BookOpen, Users, Upload, ArrowLeft, Trash2, Ban, CheckCircle,
-  Calendar, Mail, User, Pencil, KeyRound, Eye, EyeOff
+  Calendar, Mail, User, Pencil, KeyRound, Eye, EyeOff, Search
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -130,6 +130,16 @@ function UsersTable() {
   const banUser = useBanUser();
   const { toast } = useToast();
   const [resetPasswordUser, setResetPasswordUser] = useState<{ id: string; full_name: string | null } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Filter users by name or email
+  const filteredUsers = users?.filter((user) => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    const nameMatch = user.full_name?.toLowerCase().includes(query);
+    const emailMatch = user.email?.toLowerCase().includes(query);
+    return nameMatch || emailMatch;
+  });
 
   const handleBan = async (userId: string, isBanned: boolean) => {
     try {
@@ -164,10 +174,24 @@ function UsersTable() {
         open={!!resetPasswordUser}
         onClose={() => setResetPasswordUser(null)}
       />
+
+      {/* Search Bar */}
+      <div className="mb-6">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="အမည် (သို့မဟုတ်) Gmail ဖြင့် ရှာဖွေရန်"
+            className="pl-10 h-12 text-base bg-background/50 border-border/50 focus:border-primary"
+          />
+        </div>
+      </div>
       
       {/* Mobile View */}
       <div className="block md:hidden space-y-4">
-        {users?.map((user) => {
+        {filteredUsers?.map((user) => {
           const isBanned = user.role === 'banned';
           return (
             <Card key={user.id} className="glass">
@@ -231,10 +255,10 @@ function UsersTable() {
             </Card>
           );
         })}
-        {!users?.length && (
+        {!filteredUsers?.length && (
           <Card className="glass">
             <CardContent className="py-8 text-center text-muted-foreground">
-              အသုံးပြုသူ မရှိသေးပါ
+              {searchQuery ? 'ရှာဖွေမှု ရလဒ် မရှိပါ' : 'အသုံးပြုသူ မရှိသေးပါ'}
             </CardContent>
           </Card>
         )}
@@ -253,7 +277,7 @@ function UsersTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users?.map((user) => {
+            {filteredUsers?.map((user) => {
               const isBanned = user.role === 'banned';
               return (
                 <TableRow key={user.id}>
@@ -318,10 +342,10 @@ function UsersTable() {
                 </TableRow>
               );
             })}
-            {!users?.length && (
+            {!filteredUsers?.length && (
               <TableRow>
                 <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                  အသုံးပြုသူ မရှိသေးပါ
+                  {searchQuery ? 'ရှာဖွေမှု ရလဒ် မရှိပါ' : 'အသုံးပြုသူ မရှိသေးပါ'}
                 </TableCell>
               </TableRow>
             )}
