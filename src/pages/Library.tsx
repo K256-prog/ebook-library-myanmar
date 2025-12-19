@@ -11,20 +11,24 @@ import { BookOpen, Search, Download, Eye, LogOut, Settings, User } from 'lucide-
 import { useNavigate } from 'react-router-dom';
 
 function BookCard({ book }: { book: any }) {
-  const convertDriveLink = (link: string | null) => {
+  const navigate = useNavigate();
+  
+  const getDownloadLink = (link: string | null) => {
     if (!link) return null;
-    // Convert Google Drive share link to preview/download link
     const match = link.match(/\/d\/([a-zA-Z0-9_-]+)/);
     if (match) {
-      return {
-        preview: `https://drive.google.com/file/d/${match[1]}/preview`,
-        download: `https://drive.google.com/uc?export=download&id=${match[1]}`,
-      };
+      return `https://drive.google.com/uc?export=download&id=${match[1]}`;
     }
-    return { preview: link, download: link };
+    return link;
   };
 
-  const links = convertDriveLink(book.drive_link);
+  const downloadLink = getDownloadLink(book.drive_link);
+  const hasReadLink = !!book.drive_link;
+
+  const handleRead = () => {
+    // Navigate to secure reader page
+    navigate(`/read/${book.id}`);
+  };
 
   return (
     <Card className="glass hover:glow transition-all duration-300 group overflow-hidden">
@@ -55,26 +59,26 @@ function BookCard({ book }: { book: any }) {
           <p className="text-sm text-muted-foreground line-clamp-2">{book.description}</p>
         )}
         <div className="flex gap-2">
-          {links && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={() => window.open(links.preview, '_blank')}
-              >
-                <Eye className="h-4 w-4 mr-1" />
-                ဖတ်ရှုမည်
-              </Button>
-              <Button
-                size="sm"
-                className="flex-1"
-                onClick={() => window.open(links.download, '_blank')}
-              >
-                <Download className="h-4 w-4 mr-1" />
-                ဒေါင်းလုဒ်
-              </Button>
-            </>
+          {hasReadLink && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              onClick={handleRead}
+            >
+              <Eye className="h-4 w-4 mr-1" />
+              ဖတ်ရှုမည်
+            </Button>
+          )}
+          {downloadLink && (
+            <Button
+              size="sm"
+              className="flex-1"
+              onClick={() => window.open(downloadLink, '_blank')}
+            >
+              <Download className="h-4 w-4 mr-1" />
+              ဒေါင်းလုဒ်
+            </Button>
           )}
         </div>
       </CardContent>
