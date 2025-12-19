@@ -7,27 +7,88 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BookOpen, Search, Download, Eye, LogOut, Settings, User } from 'lucide-react';
+import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 function BookCard({ book }: { book: any }) {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isDownloading, setIsDownloading] = useState(false);
   
-  const getDownloadLink = (link: string | null) => {
-    if (!link) return null;
-    const match = link.match(/\/d\/([a-zA-Z0-9_-]+)/);
-    if (match) {
-      return `https://drive.google.com/uc?export=download&id=${match[1]}`;
-    }
-    return link;
-  };
-
-  const downloadLink = getDownloadLink(book.drive_link);
+  const hasDownloadLink = !!book.drive_link;
   const hasReadLink = !!book.drive_link;
 
   const handleRead = () => {
-    // Navigate to secure reader page
     navigate(`/read/${book.id}`);
+  };
+
+  const handleDownload = async () => {
+    if (isDownloading) return;
+    
+    setIsDownloading(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      
+      if (!token) {
+        toast({
+          title: "အမှား",
+          description: "ကျေးဇူးပြု၍ အကောင့်ဝင်ပါ",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const response = await fetch(
+        `https://djmtgnbxpcvkbovjokhn.supabase.co/functions/v1/book-download`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ bookId: book.id }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'ဒေါင်းလုဒ် မအောင်မြင်ပါ');
+      }
+
+      // Get the file as blob
+      const blob = await response.blob();
+      
+      // Create a blob URL and trigger download
+      const blobUrl = URL.createObjectURL(blob);
+      const safeTitle = book.title.replace(/[^a-zA-Z0-9\u1000-\u109F\s]/g, '').trim() || 'book';
+      
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${safeTitle}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Cleanup blob URL
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      
+      toast({
+        title: "အောင်မြင်ပါသည်",
+        description: "ဒေါင်းလုဒ် စတင်ပါပြီ",
+      });
+    } catch (error: any) {
+      console.error('Download error:', error);
+      toast({
+        title: "ဒေါင်းလုဒ် မအောင်မြင်ပါ",
+        description: error.message || "ကျေးဇူးပြု၍ ထပ်ကြိုးစားပါ",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -70,14 +131,19 @@ function BookCard({ book }: { book: any }) {
               ဖတ်ရှုမည်
             </Button>
           )}
-          {downloadLink && (
+          {hasDownloadLink && (
             <Button
               size="sm"
               className="flex-1"
-              onClick={() => window.open(downloadLink, '_blank')}
+              onClick={handleDownload}
+              disabled={isDownloading}
             >
-              <Download className="h-4 w-4 mr-1" />
-              ဒေါင်းလုဒ်
+              {isDownloading ? (
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4 mr-1" />
+              )}
+              {isDownloading ? 'ဒေါင်းလုဒ်လုပ်နေသည်...' : 'ဒေါင်းလုဒ်'}
             </Button>
           )}
         </div>
