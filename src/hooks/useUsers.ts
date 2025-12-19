@@ -33,16 +33,49 @@ export function useAdminUsers() {
 
       if (rolesError) throw rolesError;
 
-      // Combine profiles with roles
+      // Fetch user emails from edge function
+      const { data: sessionData } = await supabase.auth.getSession();
+      let userEmails: Record<string, string> = {};
+      
+      if (sessionData.session) {
+        try {
+          const response = await supabase.functions.invoke('admin-users', {
+            body: { action: 'list' },
+          });
+          if (response.data?.userEmails) {
+            userEmails = response.data.userEmails;
+          }
+        } catch (e) {
+          console.error('Failed to fetch user emails:', e);
+        }
+      }
+
+      // Combine profiles with roles and emails
       const usersWithRoles: UserWithRole[] = (profiles || []).map(profile => {
         const userRole = roles?.find(r => r.user_id === profile.id);
         return {
           ...profile,
+          email: userEmails[profile.id] || undefined,
           user_role: userRole?.role as 'admin' | 'user' | undefined,
         };
       });
 
       return usersWithRoles;
+    },
+  });
+}
+
+export function useResetUserPassword() {
+  return useMutation({
+    mutationFn: async ({ userId, newPassword }: { userId: string; newPassword: string }) => {
+      const { data, error } = await supabase.functions.invoke('admin-users', {
+        body: { action: 'resetPassword', userId, newPassword },
+      });
+      
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      
+      return data;
     },
   });
 }
