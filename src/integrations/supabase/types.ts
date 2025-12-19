@@ -71,6 +71,41 @@ export type Database = {
         }
         Relationships: []
       }
+      user_downloads: {
+        Row: {
+          book_id: string
+          downloaded_at: string
+          file_size: number | null
+          id: string
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          book_id: string
+          downloaded_at?: string
+          file_size?: number | null
+          id?: string
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          book_id?: string
+          downloaded_at?: string
+          file_size?: number | null
+          id?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_downloads_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string | null

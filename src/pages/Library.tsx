@@ -7,14 +7,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2 } from 'lucide-react';
+import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, History } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useRecordDownload } from '@/hooks/useDownloads';
+import DownloadsList from '@/components/DownloadsList';
 
 function BookCard({ book }: { book: any }) {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { mutate: recordDownload } = useRecordDownload();
   const [isDownloading, setIsDownloading] = useState(false);
   
   const hasDownloadLink = !!book.drive_link;
@@ -60,6 +63,7 @@ function BookCard({ book }: { book: any }) {
 
       // Get the file as blob
       const blob = await response.blob();
+      const fileSize = blob.size;
       
       // Create a blob URL and trigger download
       const blobUrl = URL.createObjectURL(blob);
@@ -74,6 +78,9 @@ function BookCard({ book }: { book: any }) {
       
       // Cleanup blob URL
       setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+      // Record download to history
+      recordDownload({ bookId: book.id, fileSize });
       
       toast({
         title: "အောင်မြင်ပါသည်",
@@ -299,10 +306,15 @@ export default function Library() {
           </div>
         ) : (
           <Tabs defaultValue="today" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-md mb-6">
-              <TabsTrigger value="today">ယနေ့အသစ်တင်</TabsTrigger>
-              <TabsTrigger value="all">စာအုပ်အားလုံး</TabsTrigger>
-              <TabsTrigger value="authors">စာရေးဆရာများ</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4 max-w-lg mb-6">
+              <TabsTrigger value="today">ယနေ့အသစ်</TabsTrigger>
+              <TabsTrigger value="all">အားလုံး</TabsTrigger>
+              <TabsTrigger value="authors">စာရေးဆရာ</TabsTrigger>
+              <TabsTrigger value="downloads" className="flex items-center gap-1">
+                <History className="h-3 w-3" />
+                <span className="hidden sm:inline">ဒေါင်းလော့များ</span>
+                <span className="sm:hidden">ဒေါင်း</span>
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="today" className="animate-fade-in">
@@ -315,6 +327,10 @@ export default function Library() {
 
             <TabsContent value="authors" className="animate-fade-in">
               <AuthorsList />
+            </TabsContent>
+
+            <TabsContent value="downloads" className="animate-fade-in">
+              <DownloadsList />
             </TabsContent>
           </Tabs>
         )}
