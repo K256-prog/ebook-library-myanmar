@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { BookOpen, Mail, Lock, User, Calendar } from 'lucide-react';
+import { BookOpen, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 
 const emailSchema = z.string().email().refine(email => email.endsWith('@gmail.com'), {
@@ -15,6 +16,24 @@ const emailSchema = z.string().email().refine(email => email.endsWith('@gmail.co
 });
 
 const passwordSchema = z.string().min(6, 'စကားဝှက် အနည်းဆုံး ၆ လုံး ရှိရမည်');
+
+// Generate arrays for date selectors
+const days = Array.from({ length: 31 }, (_, i) => i + 1);
+const months = [
+  { value: '01', label: 'ဇန်နဝါရီ' },
+  { value: '02', label: 'ဖေဖော်ဝါရီ' },
+  { value: '03', label: 'မတ်' },
+  { value: '04', label: 'ဧပြီ' },
+  { value: '05', label: 'မေ' },
+  { value: '06', label: 'ဇွန်' },
+  { value: '07', label: 'ဇူလိုင်' },
+  { value: '08', label: 'သြဂုတ်' },
+  { value: '09', label: 'စက်တင်ဘာ' },
+  { value: '10', label: 'အောက်တိုဘာ' },
+  { value: '11', label: 'နိုဝင်ဘာ' },
+  { value: '12', label: 'ဒီဇင်ဘာ' },
+];
+const years = Array.from({ length: 76 }, (_, i) => 2025 - i);
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -27,7 +46,15 @@ export default function Auth() {
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [birthday, setBirthday] = useState('');
+  
+  // Birthday dropdowns
+  const [birthDay, setBirthDay] = useState('');
+  const [birthMonth, setBirthMonth] = useState('');
+  const [birthYear, setBirthYear] = useState('');
+  
+  // Password visibility
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -88,7 +115,7 @@ export default function Auth() {
       if (!fullName.trim()) {
         throw new Error('အမည် ထည့်သွင်းပါ');
       }
-      if (!birthday) {
+      if (!birthDay || !birthMonth || !birthYear) {
         throw new Error('မွေးနေ့ ထည့်သွင်းပါ');
       }
     } catch (err) {
@@ -102,6 +129,8 @@ export default function Auth() {
       return;
     }
 
+    // Format birthday as YYYY-MM-DD
+    const birthday = `${birthYear}-${birthMonth}-${birthDay.padStart(2, '0')}`;
     const { error } = await signUp(signupEmail, signupPassword, fullName, birthday);
     
     if (error) {
@@ -170,13 +199,20 @@ export default function Auth() {
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="login-password"
-                        type="password"
+                        type={showLoginPassword ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
-                        className="pl-10"
+                        className="pl-10 pr-10"
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowLoginPassword(!showLoginPassword)}
+                        className="absolute right-3 top-3 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
                     </div>
                   </div>
                   <Button type="submit" className="w-full" disabled={isLoading}>
@@ -234,27 +270,61 @@ export default function Auth() {
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-password"
-                        type="password"
+                        type={showSignupPassword ? 'text' : 'password'}
                         placeholder="အနည်းဆုံး ၆ လုံး"
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
-                        className="pl-10"
+                        className="pl-10 pr-10"
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowSignupPassword(!showSignupPassword)}
+                        className="absolute right-3 top-3 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showSignupPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-birthday">မွေးနေ့</Label>
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signup-birthday"
-                        type="date"
-                        value={birthday}
-                        onChange={(e) => setBirthday(e.target.value)}
-                        className="pl-10"
-                        required
-                      />
+                    <Label>မွေးနေ့</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <Select value={birthDay} onValueChange={setBirthDay}>
+                        <SelectTrigger className="bg-background">
+                          <SelectValue placeholder="နေ့" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border z-50">
+                          {days.map((day) => (
+                            <SelectItem key={day} value={day.toString()}>
+                              {day}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Select value={birthMonth} onValueChange={setBirthMonth}>
+                        <SelectTrigger className="bg-background">
+                          <SelectValue placeholder="လ" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border z-50">
+                          {months.map((month) => (
+                            <SelectItem key={month.value} value={month.value}>
+                              {month.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Select value={birthYear} onValueChange={setBirthYear}>
+                        <SelectTrigger className="bg-background">
+                          <SelectValue placeholder="နှစ်" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-card border-border z-50 max-h-[200px]">
+                          {years.map((year) => (
+                            <SelectItem key={year} value={year.toString()}>
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                   <Button type="submit" className="w-full" disabled={isLoading}>
