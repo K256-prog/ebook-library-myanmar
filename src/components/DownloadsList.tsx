@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useUserDownloads } from '@/hooks/useDownloads';
+import { useUserDownloads, useDeleteDownload } from '@/hooks/useDownloads';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
-import { BookOpen, Download, Eye, Loader2, Clock, FileText } from 'lucide-react';
+import { BookOpen, Download, Eye, Loader2, Clock, FileText, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useRecordDownload } from '@/hooks/useDownloads';
@@ -16,12 +16,18 @@ interface ActiveDownload {
   status: 'downloading' | 'completed' | 'error';
 }
 
-export default function DownloadsList() {
+interface DownloadsListProps {
+  onClose?: () => void;
+}
+
+export default function DownloadsList({ onClose }: DownloadsListProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { data: downloads, isLoading } = useUserDownloads();
   const { mutate: recordDownload } = useRecordDownload();
+  const { mutate: deleteDownload, isPending: isDeleting } = useDeleteDownload();
   const [activeDownloads, setActiveDownloads] = useState<Record<string, ActiveDownload>>({});
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -41,7 +47,29 @@ export default function DownloadsList() {
   };
 
   const handleRead = (bookId: string) => {
+    onClose?.();
     navigate(`/read/${bookId}`);
+  };
+
+  const handleDelete = (downloadId: string) => {
+    setDeletingId(downloadId);
+    deleteDownload(downloadId, {
+      onSuccess: () => {
+        toast({
+          title: "ဖျက်ပြီးပါပြီ",
+          description: "ဒေါင်းလုဒ်မှတ်တမ်းမှ ဖယ်ရှားပြီးပါပြီ",
+        });
+        setDeletingId(null);
+      },
+      onError: () => {
+        toast({
+          title: "အမှား",
+          description: "ဖျက်၍မရပါ၊ ထပ်ကြိုးစားပါ",
+          variant: "destructive",
+        });
+        setDeletingId(null);
+      }
+    });
   };
 
   const handleRedownload = async (book: any) => {
@@ -100,7 +128,6 @@ export default function DownloadsList() {
             [book.id]: { ...prev[book.id], progress }
           }));
         } else {
-          // Simulate progress if content-length not available
           setActiveDownloads(prev => ({
             ...prev,
             [book.id]: { ...prev[book.id], progress: Math.min(95, prev[book.id].progress + 10) }
@@ -108,7 +135,6 @@ export default function DownloadsList() {
         }
       }
 
-      // Combine chunks into blob
       const blob = new Blob(chunks, { type: 'application/pdf' });
       const blobUrl = URL.createObjectURL(blob);
       
@@ -127,7 +153,6 @@ export default function DownloadsList() {
         [book.id]: { ...prev[book.id], progress: 100, status: 'completed' }
       }));
 
-      // Record download
       recordDownload({ bookId: book.id, fileSize: receivedLength });
 
       toast({
@@ -135,7 +160,6 @@ export default function DownloadsList() {
         description: "ဒေါင်းလုဒ် ပြီးပါပြီ",
       });
 
-      // Clean up after a delay
       setTimeout(() => {
         setActiveDownloads(prev => {
           const updated = { ...prev };
@@ -168,7 +192,7 @@ export default function DownloadsList() {
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-3 p-4">
         {[...Array(5)].map((_, i) => (
           <Skeleton key={i} className="h-20 w-full" />
         ))}
@@ -178,7 +202,7 @@ export default function DownloadsList() {
 
   if (!downloads?.length) {
     return (
-      <div className="text-center py-12">
+      <div className="text-center py-12 px-4">
         <Download className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
         <p className="text-muted-foreground">ဒေါင်းလုဒ် မှတ်တမ်း မရှိသေးပါ</p>
         <p className="text-sm text-muted-foreground mt-2">စာအုပ်များကို ဒေါင်းလုဒ်လုပ်လျှင် ဤနေရာတွင် ပေါ်လာမည်</p>
@@ -187,20 +211,21 @@ export default function DownloadsList() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 p-4 max-h-[70vh] overflow-y-auto">
       {downloads.map((download) => {
         const book = download.books;
         if (!book) return null;
         
         const activeDownload = activeDownloads[book.id];
         const isDownloading = activeDownload?.status === 'downloading';
+        const isThisDeleting = deletingId === download.id;
 
         return (
           <Card key={download.id} className="glass hover:glow transition-all">
-            <CardContent className="p-3 sm:p-4">
+            <CardContent className="p-3">
               <div className="flex gap-3">
                 {/* Book Cover */}
-                <div className="w-12 h-16 sm:w-16 sm:h-20 flex-shrink-0 rounded overflow-hidden bg-secondary">
+                <div className="w-12 h-16 flex-shrink-0 rounded overflow-hidden bg-secondary">
                   {book.cover_url ? (
                     <img
                       src={book.cover_url}
@@ -216,16 +241,16 @@ export default function DownloadsList() {
 
                 {/* Book Info */}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-sm sm:text-base line-clamp-1">{book.title}</h3>
+                  <h3 className="font-medium text-sm line-clamp-1">{book.title}</h3>
                   {book.author && (
-                    <p className="text-xs sm:text-sm text-primary">{book.author}</p>
+                    <p className="text-xs text-primary">{book.author}</p>
                   )}
                   <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                     <Clock className="h-3 w-3" />
                     <span>{formatDate(download.downloaded_at)}</span>
                     {download.file_size && (
                       <>
-                        <FileText className="h-3 w-3 ml-2" />
+                        <FileText className="h-3 w-3 ml-1" />
                         <span>{formatFileSize(download.file_size)}</span>
                       </>
                     )}
@@ -241,33 +266,47 @@ export default function DownloadsList() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-col gap-1 sm:gap-2 flex-shrink-0">
+                <div className="flex flex-col gap-1 flex-shrink-0">
                   {book.drive_link && (
                     <>
                       <Button
                         variant="outline"
-                        size="sm"
-                        className="h-8 px-2 sm:px-3"
+                        size="icon"
+                        className="h-7 w-7"
                         onClick={() => handleRead(book.id)}
+                        title="ဖတ်ရန်"
                       >
-                        <Eye className="h-3 w-3 sm:mr-1" />
-                        <span className="hidden sm:inline text-xs">ဖတ်ရန်</span>
+                        <Eye className="h-3 w-3" />
                       </Button>
                       <Button
-                        size="sm"
-                        className="h-8 px-2 sm:px-3"
+                        size="icon"
+                        className="h-7 w-7"
                         onClick={() => handleRedownload(book)}
                         disabled={isDownloading}
+                        title="ဒေါင်းရန်"
                       >
                         {isDownloading ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
                         ) : (
-                          <Download className="h-3 w-3 sm:mr-1" />
+                          <Download className="h-3 w-3" />
                         )}
-                        <span className="hidden sm:inline text-xs">ဒေါင်းရန်</span>
                       </Button>
                     </>
                   )}
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => handleDelete(download.id)}
+                    disabled={isThisDeleting}
+                    title="ဖျက်ရန်"
+                  >
+                    {isThisDeleting ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3 w-3" />
+                    )}
+                  </Button>
                 </div>
               </div>
             </CardContent>
