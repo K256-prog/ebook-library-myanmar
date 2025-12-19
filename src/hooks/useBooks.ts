@@ -114,6 +114,28 @@ export function useDeleteBook() {
   });
 }
 
+export function useUpdateBook() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<BookInsert>) => {
+      const { data, error } = await supabase
+        .from('books')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['books'] });
+      queryClient.invalidateQueries({ queryKey: ['authors'] });
+    },
+  });
+}
+
 export function useSearchBooks(query: string) {
   return useQuery({
     queryKey: ['books', 'search', query],
