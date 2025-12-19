@@ -1,0 +1,471 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { useAdminUsers, useBanUser } from '@/hooks/useUsers';
+import { useBooks, useCreateBook, useDeleteBook } from '@/hooks/useBooks';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  BookOpen, Users, Upload, ArrowLeft, Trash2, Ban, CheckCircle,
+  Calendar, Mail, User
+} from 'lucide-react';
+import { format } from 'date-fns';
+
+function UsersTable() {
+  const { data: users, isLoading } = useAdminUsers();
+  const banUser = useBanUser();
+  const { toast } = useToast();
+
+  const handleBan = async (userId: string, isBanned: boolean) => {
+    try {
+      await banUser.mutateAsync({ userId, banned: !isBanned });
+      toast({
+        title: 'အောင်မြင်ပါသည်',
+        description: isBanned ? 'အသုံးပြုခွင့် ပြန်ပေးပြီးပါပြီ' : 'အကောင့်ပိတ်ထားပါပြီ',
+      });
+    } catch (error) {
+      toast({
+        title: 'အမှား',
+        description: 'လုပ်ဆောင်မှု မအောင်မြင်ပါ',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        {[...Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-16 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-lg border border-border overflow-hidden">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>အမည်</TableHead>
+            <TableHead>မွေးနေ့</TableHead>
+            <TableHead>အကောင့်ဖွင့်ရက်</TableHead>
+            <TableHead>အခွင့်အရေး</TableHead>
+            <TableHead className="text-right">လုပ်ဆောင်ချက်</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {users?.map((user) => {
+            const isBanned = user.role === 'banned';
+            return (
+              <TableRow key={user.id}>
+                <TableCell className="font-medium">
+                  <div className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    {user.full_name || 'အမည်မသိ'}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    {user.birthday || '-'}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  {user.created_at 
+                    ? format(new Date(user.created_at), 'yyyy-MM-dd HH:mm')
+                    : '-'
+                  }
+                </TableCell>
+                <TableCell>
+                  {user.user_role === 'admin' ? (
+                    <Badge className="bg-primary">Admin</Badge>
+                  ) : isBanned ? (
+                    <Badge variant="destructive">ပိတ်ထားသည်</Badge>
+                  ) : (
+                    <Badge variant="secondary">User</Badge>
+                  )}
+                </TableCell>
+                <TableCell className="text-right">
+                  {user.user_role !== 'admin' && (
+                    <Button
+                      variant={isBanned ? 'outline' : 'destructive'}
+                      size="sm"
+                      onClick={() => handleBan(user.id, isBanned)}
+                    >
+                      {isBanned ? (
+                        <>
+                          <CheckCircle className="h-4 w-4 mr-1" />
+                          ပြန်ဖွင့်ပေးရန်
+                        </>
+                      ) : (
+                        <>
+                          <Ban className="h-4 w-4 mr-1" />
+                          ပိတ်ရန်
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+          {!users?.length && (
+            <TableRow>
+              <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                အသုံးပြုသူ မရှိသေးပါ
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function BookUploadForm() {
+  const { toast } = useToast();
+  const createBook = useCreateBook();
+  const [isLoading, setIsLoading] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  
+  const [form, setForm] = useState({
+    title: '',
+    author: '',
+    category: '',
+    description: '',
+    drive_link: '',
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!form.title.trim()) {
+      toast({
+        title: 'အမှား',
+        description: 'စာအုပ်အမည် ထည့်သွင်းပါ',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      let coverUrl = null;
+
+      // Upload cover image if provided
+      if (coverFile) {
+        const fileExt = coverFile.name.split('.').pop();
+        const fileName = `${Date.now()}.${fileExt}`;
+        const filePath = `covers/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('Book covers')
+          .upload(filePath, coverFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: urlData } = supabase.storage
+          .from('Book covers')
+          .getPublicUrl(filePath);
+
+        coverUrl = urlData.publicUrl;
+      }
+
+      await createBook.mutateAsync({
+        ...form,
+        cover_url: coverUrl,
+      });
+
+      toast({
+        title: 'အောင်မြင်ပါသည်',
+        description: 'စာအုပ် တင်ပြီးပါပြီ',
+      });
+
+      // Reset form
+      setForm({ title: '', author: '', category: '', description: '', drive_link: '' });
+      setCoverFile(null);
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: 'အမှား',
+        description: 'စာအုပ် တင်ရန် မအောင်မြင်ပါ',
+        variant: 'destructive',
+      });
+    }
+
+    setIsLoading(false);
+  };
+
+  return (
+    <Card className="glass">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Upload className="h-5 w-5 text-primary" />
+          စာအုပ်အသစ် တင်ရန်
+        </CardTitle>
+        <CardDescription>စာအုပ်အချက်အလက်များ ဖြည့်သွင်းပါ</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="title">စာအုပ်အမည် *</Label>
+              <Input
+                id="title"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="စာအုပ်အမည်"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="author">စာရေးဆရာ</Label>
+              <Input
+                id="author"
+                value={form.author}
+                onChange={(e) => setForm({ ...form, author: e.target.value })}
+                placeholder="စာရေးဆရာအမည်"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="category">အမျိုးအစား</Label>
+              <Input
+                id="category"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                placeholder="ဝတ္ထု၊ ကဗျာ၊ သုတစာပေ"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cover">မျက်နှာဖုံးပုံ</Label>
+              <Input
+                id="cover"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="drive_link">Google Drive လင့်ခ်</Label>
+            <Input
+              id="drive_link"
+              value={form.drive_link}
+              onChange={(e) => setForm({ ...form, drive_link: e.target.value })}
+              placeholder="https://drive.google.com/file/d/..."
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">အကြောင်းအရာ</Label>
+            <Textarea
+              id="description"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="စာအုပ်အကြောင်း အကျဉ်းချုပ်"
+              rows={3}
+            />
+          </div>
+
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? 'တင်နေသည်...' : 'စာအုပ်တင်မည်'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BooksManagement() {
+  const { data: books, isLoading } = useBooks();
+  const deleteBook = useDeleteBook();
+  const { toast } = useToast();
+
+  const handleDelete = async (bookId: string, title: string) => {
+    if (!confirm(`"${title}" စာအုပ်ကို ဖျက်မှာ သေချာပါသလား?`)) return;
+
+    try {
+      await deleteBook.mutateAsync(bookId);
+      toast({
+        title: 'အောင်မြင်ပါသည်',
+        description: 'စာအုပ် ဖျက်ပြီးပါပြီ',
+      });
+    } catch (error) {
+      toast({
+        title: 'အမှား',
+        description: 'စာအုပ် ဖျက်ရန် မအောင်မြင်ပါ',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        {[...Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-20 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <BookUploadForm />
+      
+      <Card className="glass">
+        <CardHeader>
+          <CardTitle>စာအုပ်များ ({books?.length || 0})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-lg border border-border overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>မျက်နှာဖုံး</TableHead>
+                  <TableHead>စာအုပ်အမည်</TableHead>
+                  <TableHead>စာရေးဆရာ</TableHead>
+                  <TableHead>အမျိုးအစား</TableHead>
+                  <TableHead className="text-right">လုပ်ဆောင်ချက်</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {books?.map((book) => (
+                  <TableRow key={book.id}>
+                    <TableCell>
+                      {book.cover_url ? (
+                        <img
+                          src={book.cover_url}
+                          alt={book.title}
+                          className="w-12 h-16 object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-12 h-16 bg-secondary rounded flex items-center justify-center">
+                          <BookOpen className="h-6 w-6 text-muted-foreground" />
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium">{book.title}</TableCell>
+                    <TableCell>{book.author || '-'}</TableCell>
+                    <TableCell>
+                      {book.category && <Badge variant="outline">{book.category}</Badge>}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleDelete(book.id, book.title)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {!books?.length && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      စာအုပ် မရှိသေးပါ
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function Admin() {
+  const navigate = useNavigate();
+  const { isAdmin, loading } = useAuth();
+
+  // Redirect if not admin
+  if (!loading && !isAdmin) {
+    navigate('/');
+    return null;
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">လုပ်ဆောင်နေသည်...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 glass border-b border-border">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-6 w-6 text-primary" />
+                <h1 className="text-xl font-bold">စီမံခန့်ခွဲမှု</h1>
+              </div>
+            </div>
+            <Badge className="bg-primary">Admin</Badge>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-6">
+        <Tabs defaultValue="books" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 max-w-md mb-6">
+            <TabsTrigger value="books" className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4" />
+              စာအုပ်များ
+            </TabsTrigger>
+            <TabsTrigger value="users" className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              အသုံးပြုသူများ
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="books" className="animate-fade-in">
+            <BooksManagement />
+          </TabsContent>
+
+          <TabsContent value="users" className="animate-fade-in">
+            <Card className="glass">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-primary" />
+                  အသုံးပြုသူစာရင်း
+                </CardTitle>
+                <CardDescription>
+                  အသုံးပြုသူများကို စီမံခန့်ခွဲပါ
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <UsersTable />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}
