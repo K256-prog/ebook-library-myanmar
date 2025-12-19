@@ -109,41 +109,41 @@ function BookCard({ book }: { book: any }) {
           <Badge className="absolute top-2 right-2 bg-primary/90">{book.category}</Badge>
         )}
       </div>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg line-clamp-2">{book.title}</CardTitle>
+      <CardHeader className="pb-2 px-3 sm:px-6">
+        <CardTitle className="text-base sm:text-lg line-clamp-2">{book.title}</CardTitle>
         {book.author && (
-          <CardDescription className="text-primary">{book.author}</CardDescription>
+          <CardDescription className="text-primary text-sm">{book.author}</CardDescription>
         )}
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 px-3 sm:px-6 pb-4">
         {book.description && (
-          <p className="text-sm text-muted-foreground line-clamp-2">{book.description}</p>
+          <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">{book.description}</p>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           {hasReadLink && (
             <Button
               variant="outline"
               size="sm"
-              className="flex-1"
+              className="w-full"
               onClick={handleRead}
             >
-              <Eye className="h-4 w-4 mr-1" />
-              ဖတ်ရှုမည်
+              <Eye className="h-4 w-4 mr-2 flex-shrink-0" />
+              <span>ဖတ်ရှုမည်</span>
             </Button>
           )}
           {hasDownloadLink && (
             <Button
               size="sm"
-              className="flex-1"
+              className="w-full"
               onClick={handleDownload}
               disabled={isDownloading}
             >
               {isDownloading ? (
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                <Loader2 className="h-4 w-4 mr-2 flex-shrink-0 animate-spin" />
               ) : (
-                <Download className="h-4 w-4 mr-1" />
+                <Download className="h-4 w-4 mr-2 flex-shrink-0" />
               )}
-              {isDownloading ? 'ဒေါင်းလုဒ်လုပ်နေသည်...' : 'ဒေါင်းလုဒ်'}
+              <span>{isDownloading ? 'ဒေါင်းလုဒ်လုပ်နေသည်...' : 'ဒေါင်းလုဒ်'}</span>
             </Button>
           )}
         </div>
