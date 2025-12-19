@@ -365,7 +365,7 @@ export default function Library() {
                   placeholder="ရှာရန်..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 text-sm"
+                  className="pl-12 text-sm"
                 />
               </div>
             </div>
