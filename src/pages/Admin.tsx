@@ -2,7 +2,28 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminUsers, useBanUser } from '@/hooks/useUsers';
-import { useBooks, useCreateBook, useDeleteBook } from '@/hooks/useBooks';
+import { useBooks, useCreateBook, useDeleteBook, useUpdateBook } from '@/hooks/useBooks';
+import { Tables } from '@/integrations/supabase/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+type Book = Tables<'books'>;
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +37,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { 
   BookOpen, Users, Upload, ArrowLeft, Trash2, Ban, CheckCircle,
-  Calendar, Mail, User
+  Calendar, Mail, User, Pencil
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -291,20 +312,187 @@ function BookUploadForm() {
   );
 }
 
+function EditBookModal({ book, open, onClose }: { book: Book | null; open: boolean; onClose: () => void }) {
+  const { toast } = useToast();
+  const updateBook = useUpdateBook();
+  const [form, setForm] = useState({
+    title: '',
+    author: '',
+    category: '',
+    description: '',
+    drive_link: '',
+  });
+
+  useState(() => {
+    if (book) {
+      setForm({
+        title: book.title || '',
+        author: book.author || '',
+        category: book.category || '',
+        description: book.description || '',
+        drive_link: book.drive_link || '',
+      });
+    }
+  });
+
+  // Update form when book changes
+  const handleOpen = () => {
+    if (book) {
+      setForm({
+        title: book.title || '',
+        author: book.author || '',
+        category: book.category || '',
+        description: book.description || '',
+        drive_link: book.drive_link || '',
+      });
+    }
+  };
+
+  if (open && book && form.title !== book.title && form.title === '') {
+    handleOpen();
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!book) return;
+
+    try {
+      await updateBook.mutateAsync({
+        id: book.id,
+        ...form,
+      });
+      toast({
+        title: 'အောင်မြင်ပါသည်',
+        description: 'စာအုပ် ပြင်ဆင်ပြီးပါပြီ',
+      });
+      onClose();
+    } catch (error) {
+      toast({
+        title: 'အမှား',
+        description: 'စာအုပ် ပြင်ဆင်ရန် မအောင်မြင်ပါ',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Pencil className="h-5 w-5 text-primary" />
+            စာအုပ်ပြန်ပြင်ရန်
+          </DialogTitle>
+          <DialogDescription>
+            စာအုပ်အချက်အလက်များကို ပြင်ဆင်ပါ
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="edit-title">စာအုပ်အမည် *</Label>
+            <Input
+              id="edit-title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="စာအုပ်အမည်"
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-author">စာရေးဆရာ</Label>
+            <Input
+              id="edit-author"
+              value={form.author}
+              onChange={(e) => setForm({ ...form, author: e.target.value })}
+              placeholder="စာရေးဆရာအမည်"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-category">အမျိုးအစား</Label>
+            <Input
+              id="edit-category"
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              placeholder="ဝတ္ထု၊ ကဗျာ၊ သုတစာပေ"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-description">အကြောင်းအရာ</Label>
+            <Textarea
+              id="edit-description"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="စာအုပ်အကြောင်း အကျဉ်းချုပ်"
+              rows={3}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-drive_link">Google Drive လင့်ခ်</Label>
+            <Input
+              id="edit-drive_link"
+              value={form.drive_link}
+              onChange={(e) => setForm({ ...form, drive_link: e.target.value })}
+              placeholder="https://drive.google.com/file/d/..."
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              ပယ်ဖျက်ရန်
+            </Button>
+            <Button type="submit" disabled={updateBook.isPending}>
+              {updateBook.isPending ? 'ပြင်ဆင်နေသည်...' : 'သိမ်းဆည်းရန်'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteBookDialog({ book, open, onClose, onConfirm }: { 
+  book: Book | null; 
+  open: boolean; 
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={onClose}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>စာအုပ်ဖျက်မည်</AlertDialogTitle>
+          <AlertDialogDescription>
+            "{book?.title}" စာအုပ်ကို ဖျက်မှာ သေချာပါသလား? ဤလုပ်ဆောင်ချက်ကို ပြန်ပြင်၍ မရပါ။
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>ပယ်ဖျက်ရန်</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            ဖျက်မည်
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 function BooksManagement() {
   const { data: books, isLoading } = useBooks();
   const deleteBook = useDeleteBook();
   const { toast } = useToast();
+  
+  const [editingBook, setEditingBook] = useState<Book | null>(null);
+  const [deletingBook, setDeletingBook] = useState<Book | null>(null);
 
-  const handleDelete = async (bookId: string, title: string) => {
-    if (!confirm(`"${title}" စာအုပ်ကို ဖျက်မှာ သေချာပါသလား?`)) return;
+  const handleDelete = async () => {
+    if (!deletingBook) return;
 
     try {
-      await deleteBook.mutateAsync(bookId);
+      await deleteBook.mutateAsync(deletingBook.id);
       toast({
         title: 'အောင်မြင်ပါသည်',
         description: 'စာအုပ် ဖျက်ပြီးပါပြီ',
       });
+      setDeletingBook(null);
     } catch (error) {
       toast({
         title: 'အမှား',
@@ -330,7 +518,13 @@ function BooksManagement() {
       
       <Card className="glass">
         <CardHeader>
-          <CardTitle>စာအုပ်များ ({books?.length || 0})</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-primary" />
+            စာအုပ်စီမံခန့်ခွဲမှု ({books?.length || 0})
+          </CardTitle>
+          <CardDescription>
+            စာအုပ်များကို ပြင်ဆင်ခြင်း၊ ဖျက်ခြင်း ပြုလုပ်နိုင်ပါသည်
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border border-border overflow-hidden">
@@ -366,13 +560,24 @@ function BooksManagement() {
                       {book.category && <Badge variant="outline">{book.category}</Badge>}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDelete(book.id, book.title)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingBook(book)}
+                        >
+                          <Pencil className="h-4 w-4 mr-1" />
+                          ပြင်ရန်
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setDeletingBook(book)}
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          ဖျက်ရန်
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -388,6 +593,21 @@ function BooksManagement() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Edit Modal */}
+      <EditBookModal 
+        book={editingBook} 
+        open={!!editingBook} 
+        onClose={() => setEditingBook(null)} 
+      />
+
+      {/* Delete Confirmation */}
+      <DeleteBookDialog
+        book={deletingBook}
+        open={!!deletingBook}
+        onClose={() => setDeletingBook(null)}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }
