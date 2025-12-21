@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, MessageSquarePlus } from 'lucide-react';
+import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, MessageSquarePlus, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -370,15 +370,6 @@ export default function Library() {
               </div>
             </div>
 
-            {/* Book Request Button */}
-            <Button 
-              onClick={() => navigate('/forum')}
-              size="sm"
-              className="gap-2 hidden sm:flex"
-            >
-              <MessageSquarePlus className="h-4 w-4" />
-              စာအုပ်တောင်းဆိုရန်
-            </Button>
 
             <div className="flex items-center gap-1 sm:gap-2">
               {/* Downloads Button */}
@@ -436,15 +427,25 @@ export default function Library() {
         </div>
       )}
 
-      {/* Mobile Book Request Button */}
-      <div className="sm:hidden container mx-auto px-4 pt-4">
-        <Button 
-          onClick={() => navigate('/forum')}
-          className="w-full gap-2"
-        >
-          <MessageSquarePlus className="h-4 w-4" />
-          စာအုပ်တောင်းဆိုရန်
-        </Button>
+      {/* Action Buttons - Below Header */}
+      <div className="container mx-auto px-4 pt-4">
+        <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+          <Button 
+            onClick={() => navigate('/forum')}
+            className="flex-1 gap-2"
+          >
+            <MessageSquarePlus className="h-4 w-4" />
+            စာအုပ်တောင်းဆိုရန်
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => window.open('https://t.me/Vincent69Qt', '_blank')}
+            className="flex-1 gap-2"
+          >
+            <Send className="h-4 w-4" />
+            Admin သို့ဆက်သွယ်ရန်
+          </Button>
+        </div>
       </div>
 
       {/* Main Content */}
