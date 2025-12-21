@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import Reader from "./pages/Reader";
+import Forum from "./pages/Forum";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/read/:bookId" element={<Reader />} />
+            <Route path="/forum" element={<Forum />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

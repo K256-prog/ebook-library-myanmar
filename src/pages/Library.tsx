@@ -8,14 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2 } from 'lucide-react';
+import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, MessageSquarePlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useRecordDownload, useUserDownloads } from '@/hooks/useDownloads';
 import DownloadsList from '@/components/DownloadsList';
 import { Progress } from '@/components/ui/progress';
-import BookRequestForum from '@/components/BookRequestForum';
 
 interface ActiveDownload {
   bookId: string;
@@ -371,6 +370,16 @@ export default function Library() {
               </div>
             </div>
 
+            {/* Book Request Button */}
+            <Button 
+              onClick={() => navigate('/forum')}
+              size="sm"
+              className="gap-2 hidden sm:flex"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              စာအုပ်တောင်းဆိုရန်
+            </Button>
+
             <div className="flex items-center gap-1 sm:gap-2">
               {/* Downloads Button */}
               <Sheet open={downloadsOpen} onOpenChange={setDownloadsOpen}>
@@ -427,6 +436,17 @@ export default function Library() {
         </div>
       )}
 
+      {/* Mobile Book Request Button */}
+      <div className="sm:hidden container mx-auto px-4 pt-4">
+        <Button 
+          onClick={() => navigate('/forum')}
+          className="w-full gap-2"
+        >
+          <MessageSquarePlus className="h-4 w-4" />
+          စာအုပ်တောင်းဆိုရန်
+        </Button>
+      </div>
+
       {/* Main Content */}
       <main className="container mx-auto px-4 py-6">
         {searchQuery ? (
@@ -442,11 +462,10 @@ export default function Library() {
           </div>
         ) : (
           <Tabs defaultValue="today" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 max-w-lg mb-6">
+            <TabsList className="grid w-full grid-cols-3 max-w-md mb-6">
               <TabsTrigger value="today">ယနေ့အသစ်</TabsTrigger>
               <TabsTrigger value="all">အားလုံး</TabsTrigger>
               <TabsTrigger value="authors">စာရေးဆရာ</TabsTrigger>
-              <TabsTrigger value="requests">တောင်းဆို</TabsTrigger>
             </TabsList>
 
             <TabsContent value="today" className="animate-fade-in">
@@ -471,10 +490,6 @@ export default function Library() {
 
             <TabsContent value="authors" className="animate-fade-in">
               <AuthorsList />
-            </TabsContent>
-
-            <TabsContent value="requests" className="animate-fade-in">
-              <BookRequestForum />
             </TabsContent>
           </Tabs>
         )}
