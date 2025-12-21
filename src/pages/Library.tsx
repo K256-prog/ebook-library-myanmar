@@ -445,22 +445,12 @@ export default function Library() {
             />
           </div>
         ) : (
-          <Tabs defaultValue="today" className="w-full">
+          <Tabs defaultValue="all" className="w-full">
             <TabsList className="grid w-full grid-cols-3 max-w-md mb-6">
-              <TabsTrigger value="today">ယနေ့အသစ်</TabsTrigger>
               <TabsTrigger value="all">အားလုံး</TabsTrigger>
+              <TabsTrigger value="today">ယနေ့အသစ်</TabsTrigger>
               <TabsTrigger value="authors">စာရေးဆရာ</TabsTrigger>
             </TabsList>
-
-            <TabsContent value="today" className="animate-fade-in">
-              <BookGrid 
-                books={todayBooks || []} 
-                isLoading={todayLoading}
-                onDownloadStart={handleDownloadStart}
-                onDownloadProgress={handleDownloadProgress}
-                onDownloadComplete={handleDownloadComplete}
-              />
-            </TabsContent>
 
             <TabsContent value="all" className="animate-fade-in">
               <BookGrid 
@@ -470,6 +460,23 @@ export default function Library() {
                 onDownloadProgress={handleDownloadProgress}
                 onDownloadComplete={handleDownloadComplete}
               />
+            </TabsContent>
+
+            <TabsContent value="today" className="animate-fade-in">
+              {!todayLoading && !todayBooks?.length ? (
+                <div className="text-center py-12">
+                  <BookOpen className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">ယနေ့အတွက် စာအုပ်အသစ် မရှိသေးပါ၊ အခြားကဏ္ဍများကို လေ့လာကြည့်ပါ</p>
+                </div>
+              ) : (
+                <BookGrid 
+                  books={todayBooks || []} 
+                  isLoading={todayLoading}
+                  onDownloadStart={handleDownloadStart}
+                  onDownloadProgress={handleDownloadProgress}
+                  onDownloadComplete={handleDownloadComplete}
+                />
+              )}
             </TabsContent>
 
             <TabsContent value="authors" className="animate-fade-in">
