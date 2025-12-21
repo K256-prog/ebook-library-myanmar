@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useBookRequests, useCreateBookRequest, useToggleLike, useUpdateRequestStatus, BookRequest } from '@/hooks/useBookRequests';
+import { useBookRequests, useCreateBookRequest, useToggleLike, useUpdateRequestStatus, useDeleteBookRequest, BookRequest } from '@/hooks/useBookRequests';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,7 +17,18 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Heart, MessageSquarePlus, Upload, User, Calendar } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Heart, MessageSquarePlus, Upload, User, Calendar, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 
@@ -31,6 +42,7 @@ function RequestCard({ request }: { request: BookRequest }) {
   const { toast } = useToast();
   const toggleLike = useToggleLike();
   const updateStatus = useUpdateRequestStatus();
+  const deleteRequest = useDeleteBookRequest();
 
   const handleLike = async () => {
     try {
@@ -66,6 +78,22 @@ function RequestCard({ request }: { request: BookRequest }) {
     }
   };
 
+  const handleDelete = async () => {
+    try {
+      await deleteRequest.mutateAsync(request.id);
+      toast({
+        title: 'အောင်မြင်ပါသည်',
+        description: 'ပိုစ့် ဖျက်ပြီးပါပြီ',
+      });
+    } catch (error) {
+      toast({
+        title: 'အမှား',
+        description: 'ဖျက်ရန် မအောင်မြင်ပါ',
+        variant: 'destructive',
+      });
+    }
+  };
+
   const formattedDate = format(new Date(request.created_at), 'yyyy-MM-dd');
 
   return (
@@ -73,15 +101,17 @@ function RequestCard({ request }: { request: BookRequest }) {
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-lg line-clamp-2">{request.book_name}</CardTitle>
-          {request.status === 'uploaded' ? (
-            <Badge className="bg-green-500 hover:bg-green-600 text-white shrink-0">
-              တင်ပေးပြီးပါပြီ
-            </Badge>
-          ) : (
-            <Badge variant="secondary" className="shrink-0">
-              စောင့်ဆိုင်းဆဲ
-            </Badge>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {request.status === 'uploaded' ? (
+              <Badge className="bg-green-500 hover:bg-green-600 text-white">
+                တင်ပေးပြီးပါပြီ
+              </Badge>
+            ) : (
+              <Badge variant="secondary">
+                စောင့်ဆိုင်းဆဲ
+              </Badge>
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -106,13 +136,13 @@ function RequestCard({ request }: { request: BookRequest }) {
           ဤအကြောင်းအရာကို လူ {convertToMyanmarNumber(request.likes_count)} ဦးက ကြိုက်နှစ်သက်ခဲ့သည်
         </p>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant={request.user_has_liked ? 'default' : 'outline'}
             size="sm"
             onClick={handleLike}
             disabled={toggleLike.isPending}
-            className="flex-1"
+            className="flex-1 min-w-[120px]"
           >
             <Heart className={`h-4 w-4 mr-2 ${request.user_has_liked ? 'fill-current' : ''}`} />
             ကြိုက်နှစ်သက်ရန်
@@ -123,11 +153,43 @@ function RequestCard({ request }: { request: BookRequest }) {
               size="sm"
               onClick={handleUpload}
               disabled={updateStatus.isPending}
-              className="flex-1"
+              className="flex-1 min-w-[120px]"
             >
               <Upload className="h-4 w-4 mr-2" />
               တင်ပေးပြီး
             </Button>
+          )}
+
+          {isAdmin && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1 min-w-[100px]"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  ဖျက်ရန်
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>ပိုစ့်ဖျက်ရန်</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    ဤပိုစ့်ကို ဖျက်ရန် သေချာပါသလား?
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>ပယ်ဖျက်ရန်</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDelete}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    {deleteRequest.isPending ? 'ဖျက်နေသည်...' : 'ဖျက်ရန်'}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
         </div>
       </CardContent>

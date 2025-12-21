@@ -138,3 +138,21 @@ export function useUpdateRequestStatus() {
     },
   });
 }
+
+export function useDeleteBookRequest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (requestId: string) => {
+      const { error } = await supabase
+        .from('book_requests')
+        .delete()
+        .eq('id', requestId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['book-requests'] });
+    },
+  });
+}
