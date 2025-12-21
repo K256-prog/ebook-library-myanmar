@@ -8,7 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, MessageSquarePlus, Send } from 'lucide-react';
+import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2 } from 'lucide-react';
+import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -427,28 +428,8 @@ export default function Library() {
         </div>
       )}
 
-      {/* Action Buttons - Below Header */}
-      <div className="container mx-auto px-4 py-4 border-b border-border/50">
-        <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-lg mx-auto">
-          <Button 
-            onClick={() => navigate('/forum')}
-            size="lg"
-            className="flex-1 gap-2"
-          >
-            <MessageSquarePlus className="h-5 w-5" />
-            စာအုပ်တောင်းဆိုရန်
-          </Button>
-          <Button 
-            variant="outline"
-            size="lg"
-            onClick={() => window.open('https://t.me/Vincent69Qt', '_blank')}
-            className="flex-1 gap-2"
-          >
-            <Send className="h-5 w-5" />
-            Admin သို့ဆက်သွယ်ရန်
-          </Button>
-        </div>
-      </div>
+      {/* Floating Action Button */}
+      <FloatingActionButton />
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-6">
