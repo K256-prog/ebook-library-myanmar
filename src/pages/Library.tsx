@@ -428,21 +428,23 @@ export default function Library() {
       )}
 
       {/* Action Buttons - Below Header */}
-      <div className="container mx-auto px-4 pt-4">
-        <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+      <div className="container mx-auto px-4 py-4 border-b border-border/50">
+        <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-lg mx-auto">
           <Button 
             onClick={() => navigate('/forum')}
+            size="lg"
             className="flex-1 gap-2"
           >
-            <MessageSquarePlus className="h-4 w-4" />
+            <MessageSquarePlus className="h-5 w-5" />
             စာအုပ်တောင်းဆိုရန်
           </Button>
           <Button 
             variant="outline"
+            size="lg"
             onClick={() => window.open('https://t.me/Vincent69Qt', '_blank')}
             className="flex-1 gap-2"
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-5 w-5" />
             Admin သို့ဆက်သွယ်ရန်
           </Button>
         </div>
