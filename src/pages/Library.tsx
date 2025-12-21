@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRecordDownload, useUserDownloads } from '@/hooks/useDownloads';
 import DownloadsList from '@/components/DownloadsList';
 import { Progress } from '@/components/ui/progress';
+import BookRequestForum from '@/components/BookRequestForum';
 
 interface ActiveDownload {
   bookId: string;
@@ -441,10 +442,11 @@ export default function Library() {
           </div>
         ) : (
           <Tabs defaultValue="today" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-md mb-6">
+            <TabsList className="grid w-full grid-cols-4 max-w-lg mb-6">
               <TabsTrigger value="today">ယနေ့အသစ်</TabsTrigger>
               <TabsTrigger value="all">အားလုံး</TabsTrigger>
               <TabsTrigger value="authors">စာရေးဆရာ</TabsTrigger>
+              <TabsTrigger value="requests">တောင်းဆို</TabsTrigger>
             </TabsList>
 
             <TabsContent value="today" className="animate-fade-in">
@@ -469,6 +471,10 @@ export default function Library() {
 
             <TabsContent value="authors" className="animate-fade-in">
               <AuthorsList />
+            </TabsContent>
+
+            <TabsContent value="requests" className="animate-fade-in">
+              <BookRequestForum />
             </TabsContent>
           </Tabs>
         )}
