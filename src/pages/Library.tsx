@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useRecordDownload, useUserDownloads } from '@/hooks/useDownloads';
+import { useUnreadMessageCount } from '@/hooks/useMessages';
 import DownloadsList from '@/components/DownloadsList';
 import { Progress } from '@/components/ui/progress';
 
@@ -347,6 +348,7 @@ export default function Library() {
   
   const { data: profile } = useUserProfile();
   const { data: downloads } = useUserDownloads();
+  const { data: unreadCount } = useUnreadMessageCount();
   const { data: allBooks, isLoading: allLoading } = useBooks();
   const { data: todayBooks, isLoading: todayLoading } = useTodayBooks();
   const { data: searchResults, isLoading: searchLoading } = useSearchBooks(searchQuery);
@@ -433,6 +435,11 @@ export default function Library() {
                 className="relative"
               >
                 <MessageCircle className="h-5 w-5" />
+                {unreadCount && unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-[10px] flex items-center justify-center text-primary-foreground font-medium">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </Button>
 
               {/* Notification Bell */}
