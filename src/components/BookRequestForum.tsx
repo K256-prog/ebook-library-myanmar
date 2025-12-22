@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBookRequests, useCreateBookRequest, useToggleLike, useUpdateRequestStatus, useDeleteBookRequest, BookRequest } from '@/hooks/useBookRequests';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Dialog,
   DialogContent,
@@ -38,12 +40,17 @@ function convertToMyanmarNumber(num: number): string {
 }
 
 function RequestCard({ request }: { request: BookRequest }) {
+  const navigate = useNavigate();
   const { isAdmin } = useAuth();
   const { toast } = useToast();
   const toggleLike = useToggleLike();
   const updateStatus = useUpdateRequestStatus();
   const deleteRequest = useDeleteBookRequest();
   const [isExpanded, setIsExpanded] = useState(false);
+
+  const handleUserClick = () => {
+    navigate(`/user/${request.user_id}`);
+  };
 
   const handleLike = async () => {
     try {
@@ -132,19 +139,29 @@ function RequestCard({ request }: { request: BookRequest }) {
           </div>
         )}
 
-        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <User className="h-4 w-4" />
-            <span className="flex items-center gap-1">
-              တင်ပေးသူ - {request.user_name}
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          {/* User Avatar - Clickable */}
+          <button
+            onClick={handleUserClick}
+            className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
+          >
+            <Avatar className="h-8 w-8 border-2 border-primary/20">
+              <AvatarImage src={request.user_avatar_url || undefined} alt={request.user_name} />
+              <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                {request.user_name?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
+              </AvatarFallback>
+            </Avatar>
+            <span className="flex items-center gap-1 hover:text-primary transition-colors">
+              {request.user_name}
               {request.user_is_admin && (
                 <BadgeCheck className="h-4 w-4 text-blue-500 fill-blue-500/20" />
               )}
             </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4" />
-            <span>နေ့စွဲ - {formattedDate}</span>
+          </button>
+          <span className="text-muted-foreground/60">•</span>
+          <div className="flex items-center gap-1">
+            <Calendar className="h-3 w-3" />
+            <span className="text-xs">{formattedDate}</span>
           </div>
         </div>
 
