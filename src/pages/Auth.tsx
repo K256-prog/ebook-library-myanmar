@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { BookOpen, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
+import { supabase } from '@/integrations/supabase/client';
 
 const emailSchema = z.string().email().refine(email => email.endsWith('@gmail.com'), {
   message: 'Gmail အီးမေးလ်သာ အသုံးပြုနိုင်ပါသည်',
@@ -117,6 +118,17 @@ export default function Auth() {
       }
       if (!birthDay || !birthMonth || !birthYear) {
         throw new Error('မွေးနေ့ ထည့်သွင်းပါ');
+      }
+
+      // Check if name is already taken
+      const { data: existingUser } = await supabase
+        .from('profiles')
+        .select('id')
+        .ilike('full_name', fullName.trim())
+        .maybeSingle();
+
+      if (existingUser) {
+        throw new Error('ဤအမည်ကို အခြားသူတစ်ဦးက အသုံးပြုနေပြီးဖြစ်ပါသည်');
       }
     } catch (err) {
       const message = err instanceof z.ZodError ? err.errors[0].message : (err as Error).message;

@@ -6,6 +6,7 @@ import { useReadingList, useRemoveFromReadingList } from '@/hooks/useReadingList
 import { useUserPosts } from '@/hooks/useUserPosts';
 import { useFollowCounts } from '@/hooks/useFollows';
 import { useUnreadMessageCount } from '@/hooks/useMessages';
+import { useCheckNameAvailable } from '@/hooks/useUniqueUsername';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,17 +58,38 @@ export default function Profile() {
   const { mutate: updateAvatar, isPending: avatarUploading } = useUpdateAvatar();
   const { mutate: updateProfile, isPending: profileUpdating } = useUpdateProfile();
   const { mutate: removeFromReadingList } = useRemoveFromReadingList();
+  const checkNameAvailable = useCheckNameAvailable();
 
   const handleEditNameOpen = () => {
     setNewName(profile?.full_name || '');
     setEditNameOpen(true);
   };
 
-  const handleUpdateName = () => {
+  const handleUpdateName = async () => {
     if (!newName.trim()) {
       toast({
         title: 'အမှား',
         description: 'အမည်ထည့်သွင်းပါ',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Check if name is already taken
+    try {
+      const isAvailable = await checkNameAvailable.mutateAsync(newName.trim());
+      if (!isAvailable) {
+        toast({
+          title: 'အမှား',
+          description: 'ဤအမည်ကို အခြားသူတစ်ဦးက အသုံးပြုနေပြီးဖြစ်ပါသည်',
+          variant: 'destructive',
+        });
+        return;
+      }
+    } catch {
+      toast({
+        title: 'အမှား',
+        description: 'အမည်စစ်ဆေးရန် မအောင်မြင်ပါ',
         variant: 'destructive',
       });
       return;
