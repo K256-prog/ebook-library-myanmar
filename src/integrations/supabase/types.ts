@@ -14,65 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      book_request_likes: {
-        Row: {
-          created_at: string
-          id: string
-          request_id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          request_id: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          request_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "book_request_likes_request_id_fkey"
-            columns: ["request_id"]
-            isOneToOne: false
-            referencedRelation: "book_requests"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      book_requests: {
-        Row: {
-          book_name: string
-          created_at: string
-          description: string | null
-          id: string
-          status: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          book_name: string
-          created_at?: string
-          description?: string | null
-          id?: string
-          status?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          book_name?: string
-          created_at?: string
-          description?: string | null
-          id?: string
-          status?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       books: {
         Row: {
           author: string | null
@@ -124,6 +65,65 @@ export type Database = {
           follower_id?: string
           following_id?: string
           id?: string
+        }
+        Relationships: []
+      }
+      forum_post_likes: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_request_likes_request_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "forum_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forum_posts: {
+        Row: {
+          content: string
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -190,6 +190,73 @@ export type Database = {
         }
         Relationships: []
       }
+      post_comments: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          post_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          post_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "forum_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_reports: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          reason: string
+          reported_by: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          reason: string
+          reported_by: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          reason?: string
+          reported_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_reports_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "forum_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -198,6 +265,7 @@ export type Database = {
           full_name: string | null
           id: string
           role: string | null
+          username: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -206,6 +274,7 @@ export type Database = {
           full_name?: string | null
           id: string
           role?: string | null
+          username?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -214,6 +283,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           role?: string | null
+          username?: string | null
         }
         Relationships: []
       }
