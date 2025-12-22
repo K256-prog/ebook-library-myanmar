@@ -148,16 +148,7 @@ export default function Profile() {
     });
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'တင်ပေးပြီးပါပြီ':
-        return <Badge className="bg-green-500/20 text-green-400 border-green-500/30">တင်ပေးပြီးပါပြီ</Badge>;
-      case 'pending':
-        return <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30">စောင့်ဆိုင်းဆဲ</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
+  // No longer needed as status is removed from general posts
 
   if (!user) {
     navigate('/auth');
@@ -392,22 +383,32 @@ export default function Profile() {
                   <Card key={post.id} className="glass">
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <CardTitle className="text-base">{post.book_name}</CardTitle>
+                        <div className="flex-1">
+                          <CardTitle className="text-base line-clamp-2">{post.content}</CardTitle>
                           {post.description && (
                             <CardDescription className="text-sm mt-1 line-clamp-2">
                               {post.description}
                             </CardDescription>
                           )}
                         </div>
-                        {getStatusBadge(post.status)}
                       </div>
+                      {post.image_url && (
+                        <img
+                          src={post.image_url}
+                          alt="Post"
+                          className="mt-3 rounded-lg max-h-48 object-cover w-full"
+                        />
+                      )}
                     </CardHeader>
                     <CardContent className="flex items-center justify-between text-sm text-muted-foreground">
                       <div className="flex items-center gap-4">
                         <span className="flex items-center gap-1">
                           <Heart className="h-4 w-4" />
                           {post.likes_count}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MessageSquare className="h-4 w-4" />
+                          {post.comments_count}
                         </span>
                         <span>
                           {format(new Date(post.created_at), 'yyyy MMM dd')}

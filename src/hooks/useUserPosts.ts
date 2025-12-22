@@ -4,12 +4,13 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export interface UserPost {
   id: string;
-  book_name: string;
+  content: string;
   description: string | null;
-  status: string;
+  image_url: string | null;
   created_at: string;
   updated_at: string;
   likes_count: number;
+  comments_count: number;
 }
 
 export function useUserPosts() {
@@ -21,36 +22,35 @@ export function useUserPosts() {
       if (!user?.id) return [];
 
       const { data, error } = await supabase
-        .from('book_requests')
-        .select(`
-          id,
-          book_name,
-          description,
-          status,
-          created_at,
-          updated_at
-        `)
+        .from('forum_posts')
+        .select('id, content, description, image_url, created_at, updated_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      // Fetch likes count for each post
-      const postsWithLikes = await Promise.all(
+      // Fetch likes and comments count for each post
+      const postsWithCounts = await Promise.all(
         (data || []).map(async (post) => {
-          const { count } = await supabase
-            .from('book_request_likes')
+          const { count: likesCount } = await supabase
+            .from('forum_post_likes')
             .select('*', { count: 'exact', head: true })
-            .eq('request_id', post.id);
+            .eq('post_id', post.id);
+
+          const { count: commentsCount } = await supabase
+            .from('post_comments')
+            .select('*', { count: 'exact', head: true })
+            .eq('post_id', post.id);
 
           return {
             ...post,
-            likes_count: count || 0,
+            likes_count: likesCount || 0,
+            comments_count: commentsCount || 0,
           };
         })
       );
 
-      return postsWithLikes as UserPost[];
+      return postsWithCounts as UserPost[];
     },
     enabled: !!user?.id,
   });
