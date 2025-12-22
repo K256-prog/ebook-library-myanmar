@@ -1,16 +1,27 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useUserProfile, useUpdateAvatar } from '@/hooks/useProfile';
+import { useUserProfile, useUpdateAvatar, useUpdateProfile } from '@/hooks/useProfile';
 import { useReadingList, useRemoveFromReadingList } from '@/hooks/useReadingList';
 import { useUserPosts } from '@/hooks/useUserPosts';
 import { useFollowCounts } from '@/hooks/useFollows';
+import { useUnreadMessageCount } from '@/hooks/useMessages';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { 
   ArrowLeft, 
   Camera, 
@@ -24,7 +35,8 @@ import {
   Loader2,
   Eye,
   BadgeCheck,
-  MessageCircle
+  MessageCircle,
+  Pencil
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -34,13 +46,53 @@ export default function Profile() {
   const { user, isAdmin } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editNameOpen, setEditNameOpen] = useState(false);
+  const [newName, setNewName] = useState('');
   
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const { data: readingList, isLoading: readingListLoading } = useReadingList();
   const { data: userPosts, isLoading: postsLoading } = useUserPosts();
   const { data: followCounts } = useFollowCounts(user?.id);
+  const { data: unreadCount } = useUnreadMessageCount();
   const { mutate: updateAvatar, isPending: avatarUploading } = useUpdateAvatar();
+  const { mutate: updateProfile, isPending: profileUpdating } = useUpdateProfile();
   const { mutate: removeFromReadingList } = useRemoveFromReadingList();
+
+  const handleEditNameOpen = () => {
+    setNewName(profile?.full_name || '');
+    setEditNameOpen(true);
+  };
+
+  const handleUpdateName = () => {
+    if (!newName.trim()) {
+      toast({
+        title: 'အမှား',
+        description: 'အမည်ထည့်သွင်းပါ',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    updateProfile(
+      { full_name: newName.trim() },
+      {
+        onSuccess: () => {
+          toast({
+            title: 'အောင်မြင်ပါသည်',
+            description: 'အမည်ပြောင်းပြီးပါပြီ',
+          });
+          setEditNameOpen(false);
+        },
+        onError: () => {
+          toast({
+            title: 'အမှား',
+            description: 'အမည်ပြောင်းရန် မအောင်မြင်ပါ',
+            variant: 'destructive',
+          });
+        },
+      }
+    );
+  };
 
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
@@ -124,8 +176,13 @@ export default function Profile() {
               </Button>
               <h1 className="text-xl font-bold">ပရိုဖိုင်</h1>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => navigate('/messages')}>
+            <Button variant="ghost" size="icon" onClick={() => navigate('/messages')} className="relative">
               <MessageCircle className="h-5 w-5" />
+              {unreadCount && unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-[10px] flex items-center justify-center text-primary-foreground font-medium">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </Button>
           </div>
         </div>
@@ -179,6 +236,34 @@ export default function Profile() {
                       {isAdmin && (
                         <BadgeCheck className="h-6 w-6 text-blue-500 fill-blue-500/20" />
                       )}
+                      <Dialog open={editNameOpen} onOpenChange={setEditNameOpen}>
+                        <DialogTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleEditNameOpen}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>အမည်ပြင်ဆင်ရန်</DialogTitle>
+                            <DialogDescription>
+                              သင့်အမည်အသစ်ထည့်သွင်းပါ
+                            </DialogDescription>
+                          </DialogHeader>
+                          <Input
+                            value={newName}
+                            onChange={(e) => setNewName(e.target.value)}
+                            placeholder="အမည်ထည့်ပါ"
+                          />
+                          <DialogFooter>
+                            <Button variant="outline" onClick={() => setEditNameOpen(false)}>
+                              ပယ်ဖျက်ရန်
+                            </Button>
+                            <Button onClick={handleUpdateName} disabled={profileUpdating}>
+                              {profileUpdating ? 'သိမ်းနေသည်...' : 'သိမ်းရန်'}
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
                     </div>
                     {/* Follower counts */}
                     <div className="flex items-center justify-center sm:justify-start gap-4 text-sm text-muted-foreground">
