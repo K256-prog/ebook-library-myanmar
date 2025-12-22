@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2 } from 'lucide-react';
+import { NotificationBell } from '@/components/NotificationBell';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -373,6 +374,8 @@ export default function Library() {
 
 
             <div className="flex items-center gap-1 sm:gap-2">
+              {/* Notification Bell */}
+              <NotificationBell />
               {/* Downloads Button */}
               <Sheet open={downloadsOpen} onOpenChange={setDownloadsOpen}>
                 <SheetTrigger asChild>
