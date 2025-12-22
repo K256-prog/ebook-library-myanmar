@@ -43,6 +43,7 @@ function RequestCard({ request }: { request: BookRequest }) {
   const toggleLike = useToggleLike();
   const updateStatus = useUpdateRequestStatus();
   const deleteRequest = useDeleteBookRequest();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const handleLike = async () => {
     try {
@@ -116,9 +117,19 @@ function RequestCard({ request }: { request: BookRequest }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {request.description && (
-          <p className="text-sm text-muted-foreground line-clamp-3">
-            {request.description}
-          </p>
+          <div className="text-sm text-muted-foreground">
+            <p className={isExpanded ? '' : 'line-clamp-3'}>
+              {request.description}
+            </p>
+            {request.description.length > 150 && (
+              <button
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="text-primary hover:underline mt-1 text-sm font-medium"
+              >
+                {isExpanded ? 'ပြန်သိမ်းရန်' : '...ဆက်ဖတ်ရန်'}
+              </button>
+            )}
+          </div>
         )}
 
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
