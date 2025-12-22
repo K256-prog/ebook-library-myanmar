@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBooks, useTodayBooks, useAuthors, useBooksByAuthor, useSearchBooks } from '@/hooks/useBooks';
+import { useUserProfile } from '@/hooks/useProfile';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2 } from 'lucide-react';
 import { NotificationBell } from '@/components/NotificationBell';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
@@ -304,6 +306,7 @@ export default function Library() {
   const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [activeDownloads, setActiveDownloads] = useState<Record<string, ActiveDownload>>({});
   
+  const { data: profile } = useUserProfile();
   const { data: downloads } = useUserDownloads();
   const { data: allBooks, isLoading: allLoading } = useBooks();
   const { data: todayBooks, isLoading: todayLoading } = useTodayBooks();
@@ -356,8 +359,7 @@ export default function Library() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3">
-              <BookOpen className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-              <h1 className="text-lg sm:text-xl font-bold text-gradient hidden sm:block">စာအုပ်တိုက်</h1>
+              <h1 className="text-lg sm:text-xl font-bold text-gradient">စာအုပ်တိုက်</h1>
             </div>
 
             <div className="flex-1 max-w-md">
@@ -372,8 +374,22 @@ export default function Library() {
               </div>
             </div>
 
-
             <div className="flex items-center gap-1 sm:gap-2">
+              {/* Profile Button */}
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => navigate('/profile')}
+                className="rounded-full"
+              >
+                <Avatar className="h-8 w-8 border-2 border-primary/20">
+                  <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || 'User'} />
+                  <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                    {profile?.full_name?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+
               {/* Notification Bell */}
               <NotificationBell />
               {/* Downloads Button */}

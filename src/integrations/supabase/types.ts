@@ -141,6 +141,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           birthday: string | null
           created_at: string | null
           full_name: string | null
@@ -148,6 +149,7 @@ export type Database = {
           role: string | null
         }
         Insert: {
+          avatar_url?: string | null
           birthday?: string | null
           created_at?: string | null
           full_name?: string | null
@@ -155,6 +157,7 @@ export type Database = {
           role?: string | null
         }
         Update: {
+          avatar_url?: string | null
           birthday?: string | null
           created_at?: string | null
           full_name?: string | null
@@ -162,6 +165,35 @@ export type Database = {
           role?: string | null
         }
         Relationships: []
+      }
+      reading_list: {
+        Row: {
+          book_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          book_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          book_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reading_list_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_downloads: {
         Row: {
