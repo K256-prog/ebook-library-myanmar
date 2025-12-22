@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePublicProfile, usePublicUserPosts } from '@/hooks/usePublicProfile';
@@ -14,14 +15,16 @@ export default function UserProfile() {
   const { userId } = useParams<{ userId: string }>();
   const { user } = useAuth();
 
-  // If viewing own profile, redirect to /profile
-  if (userId === user?.id) {
-    navigate('/profile');
-    return null;
-  }
-
+  // Hooks must be called before any conditional returns
   const { data: profile, isLoading: profileLoading } = usePublicProfile(userId);
   const { data: userPosts, isLoading: postsLoading } = usePublicUserPosts(userId);
+
+  // If viewing own profile, redirect to /profile
+  useEffect(() => {
+    if (userId === user?.id) {
+      navigate('/profile', { replace: true });
+    }
+  }, [userId, user?.id, navigate]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -34,9 +37,13 @@ export default function UserProfile() {
     }
   };
 
-  if (!userId) {
-    navigate('/');
-    return null;
+  // Show loading while redirecting or if no userId
+  if (!userId || userId === user?.id) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Skeleton className="h-32 w-32 rounded-full" />
+      </div>
+    );
   }
 
   return (
