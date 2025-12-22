@@ -397,23 +397,20 @@ export default function Library() {
       <header className="sticky top-0 z-50 glass border-b border-border">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between gap-2 sm:gap-4">
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Profile Button */}
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => navigate('/profile')}
-                className="rounded-full"
-              >
-                <Avatar className="h-8 w-8 border-2 border-primary/20">
-                  <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || 'User'} />
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                    {profile?.full_name?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
-              <h1 className="text-lg sm:text-xl font-bold text-gradient">စာအုပ်တိုက်</h1>
-            </div>
+            {/* Profile Button */}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => navigate('/profile')}
+              className="rounded-full flex-shrink-0"
+            >
+              <Avatar className="h-8 w-8 border-2 border-primary/20">
+                <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || 'User'} />
+                <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                  {profile?.full_name?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
+                </AvatarFallback>
+              </Avatar>
+            </Button>
 
             <div className="flex-1 max-w-md">
               <div className="relative">
