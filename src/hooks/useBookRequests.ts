@@ -11,6 +11,7 @@ export interface BookRequest {
   created_at: string;
   updated_at: string;
   user_name?: string;
+  user_avatar_url?: string | null;
   user_is_admin?: boolean;
   likes_count: number;
   user_has_liked: boolean;
@@ -45,11 +46,11 @@ export function useBookRequests() {
 
       if (userLikesError) throw userLikesError;
 
-      // Fetch user profiles for names
+      // Fetch user profiles for names and avatars
       const userIds = [...new Set(requests.map(r => r.user_id))];
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('id, full_name')
+        .select('id, full_name, avatar_url')
         .in('id', userIds);
 
       if (profilesError) throw profilesError;
@@ -63,7 +64,7 @@ export function useBookRequests() {
 
       if (rolesError) throw rolesError;
 
-      const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
+      const profileMap = new Map(profiles.map(p => [p.id, { name: p.full_name, avatar_url: p.avatar_url }]));
       const adminSet = new Set(adminRoles.map(r => r.user_id));
       const likesCountMap = new Map<string, number>();
       const userLikedSet = new Set(userLikes.map(l => l.request_id));
@@ -72,13 +73,17 @@ export function useBookRequests() {
         likesCountMap.set(like.request_id, (likesCountMap.get(like.request_id) || 0) + 1);
       });
 
-      return requests.map(request => ({
-        ...request,
-        user_name: profileMap.get(request.user_id) || 'အမည်မသိ',
-        user_is_admin: adminSet.has(request.user_id),
-        likes_count: likesCountMap.get(request.id) || 0,
-        user_has_liked: userLikedSet.has(request.id),
-      })) as BookRequest[];
+      return requests.map(request => {
+        const userProfile = profileMap.get(request.user_id);
+        return {
+          ...request,
+          user_name: userProfile?.name || 'အမည်မသိ',
+          user_avatar_url: userProfile?.avatar_url || null,
+          user_is_admin: adminSet.has(request.user_id),
+          likes_count: likesCountMap.get(request.id) || 0,
+          user_has_liked: userLikedSet.has(request.id),
+        };
+      }) as BookRequest[];
     },
     enabled: !!user,
   });

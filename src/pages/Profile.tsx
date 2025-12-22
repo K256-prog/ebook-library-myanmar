@@ -21,14 +21,15 @@ import {
   Heart,
   Trash2,
   Loader2,
-  Eye
+  Eye,
+  BadgeCheck
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -165,7 +166,12 @@ export default function Profile() {
                   </>
                 ) : (
                   <>
-                    <h2 className="text-2xl font-bold">{profile?.full_name || 'အမည်မသိ'}</h2>
+                    <div className="flex items-center justify-center sm:justify-start gap-2">
+                      <h2 className="text-2xl font-bold">{profile?.full_name || 'အမည်မသိ'}</h2>
+                      {isAdmin && (
+                        <BadgeCheck className="h-6 w-6 text-blue-500 fill-blue-500/20" />
+                      )}
+                    </div>
                     <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 text-muted-foreground">
                       <div className="flex items-center justify-center sm:justify-start gap-2">
                         <Mail className="h-4 w-4" />
