@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { BookOpen, Download, LogOut, Settings, ArrowLeft } from 'lucide-react';
 import { useUserDownloads } from '@/hooks/useDownloads';
+import DownloadsList from '@/components/DownloadsList';
 import SocialForum from '@/components/SocialForum';
 import { useState } from 'react';
 
@@ -106,7 +107,6 @@ export default function Forum() {
 
       <main className="container mx-auto px-4 py-6">
         <SocialForum />
-      </main>
       </main>
     </div>
   );
