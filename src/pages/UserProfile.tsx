@@ -2,13 +2,15 @@ import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePublicProfile, usePublicUserPosts } from '@/hooks/usePublicProfile';
+import { useFollowStatus, useFollowCounts, useFollow, useUnfollow } from '@/hooks/useFollows';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArrowLeft, User, MessageSquare, Heart, BadgeCheck } from 'lucide-react';
+import { ArrowLeft, User, MessageSquare, Heart, BadgeCheck, UserPlus, UserMinus, Mail } from 'lucide-react';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 export default function UserProfile() {
   const navigate = useNavigate();
@@ -18,6 +20,10 @@ export default function UserProfile() {
   // Hooks must be called before any conditional returns
   const { data: profile, isLoading: profileLoading } = usePublicProfile(userId);
   const { data: userPosts, isLoading: postsLoading } = usePublicUserPosts(userId);
+  const { data: isFollowing, isLoading: followStatusLoading } = useFollowStatus(userId);
+  const { data: followCounts } = useFollowCounts(userId);
+  const follow = useFollow();
+  const unfollow = useUnfollow();
 
   // If viewing own profile, redirect to /profile
   useEffect(() => {
@@ -25,6 +31,32 @@ export default function UserProfile() {
       navigate('/profile', { replace: true });
     }
   }, [userId, user?.id, navigate]);
+
+  const handleFollow = async () => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    try {
+      if (isFollowing) {
+        await unfollow.mutateAsync(userId!);
+        toast.success('Unfollowed successfully');
+      } else {
+        await follow.mutateAsync(userId!);
+        toast.success('Followed successfully');
+      }
+    } catch (error) {
+      toast.error('Failed to update follow status');
+    }
+  };
+
+  const handleMessage = () => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    navigate(`/messages?user=${userId}`);
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -82,12 +114,46 @@ export default function UserProfile() {
                     <Skeleton className="h-8 w-48 mx-auto sm:mx-0" />
                   </>
                 ) : (
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <h2 className="text-2xl font-bold">{profile?.full_name || 'အမည်မသိ'}</h2>
-                    {profile?.is_admin && (
-                      <BadgeCheck className="h-6 w-6 text-blue-500 fill-blue-500/20" />
-                    )}
-                  </div>
+                  <>
+                    <div className="flex items-center justify-center sm:justify-start gap-2">
+                      <h2 className="text-2xl font-bold">{profile?.full_name || 'အမည်မသိ'}</h2>
+                      {profile?.is_admin && (
+                        <BadgeCheck className="h-6 w-6 text-blue-500 fill-blue-500/20" />
+                      )}
+                    </div>
+                    
+                    {/* Follower counts */}
+                    <div className="flex items-center justify-center sm:justify-start gap-4 text-sm text-muted-foreground">
+                      <span><strong className="text-foreground">{followCounts?.followers || 0}</strong> followers</span>
+                      <span><strong className="text-foreground">{followCounts?.following || 0}</strong> following</span>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex items-center justify-center sm:justify-start gap-2 pt-2">
+                      <Button
+                        onClick={handleFollow}
+                        disabled={follow.isPending || unfollow.isPending || followStatusLoading}
+                        variant={isFollowing ? "outline" : "default"}
+                        size="sm"
+                      >
+                        {isFollowing ? (
+                          <>
+                            <UserMinus className="h-4 w-4 mr-1" />
+                            Unfollow
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="h-4 w-4 mr-1" />
+                            Follow
+                          </>
+                        )}
+                      </Button>
+                      <Button onClick={handleMessage} variant="outline" size="sm">
+                        <Mail className="h-4 w-4 mr-1" />
+                        Message
+                      </Button>
+                    </div>
+                  </>
                 )}
               </div>
             </div>

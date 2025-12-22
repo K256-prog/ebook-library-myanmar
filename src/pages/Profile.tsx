@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUserProfile, useUpdateAvatar } from '@/hooks/useProfile';
 import { useReadingList, useRemoveFromReadingList } from '@/hooks/useReadingList';
 import { useUserPosts } from '@/hooks/useUserPosts';
+import { useFollowCounts } from '@/hooks/useFollows';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,8 @@ import {
   Trash2,
   Loader2,
   Eye,
-  BadgeCheck
+  BadgeCheck,
+  MessageCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -36,6 +38,7 @@ export default function Profile() {
   const { data: profile, isLoading: profileLoading } = useUserProfile();
   const { data: readingList, isLoading: readingListLoading } = useReadingList();
   const { data: userPosts, isLoading: postsLoading } = useUserPosts();
+  const { data: followCounts } = useFollowCounts(user?.id);
   const { mutate: updateAvatar, isPending: avatarUploading } = useUpdateAvatar();
   const { mutate: removeFromReadingList } = useRemoveFromReadingList();
 
@@ -114,11 +117,16 @@ export default function Profile() {
       {/* Header */}
       <header className="sticky top-0 z-50 glass border-b border-border">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-              <ArrowLeft className="h-5 w-5" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-xl font-bold">ပရိုဖိုင်</h1>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => navigate('/messages')}>
+              <MessageCircle className="h-5 w-5" />
             </Button>
-            <h1 className="text-xl font-bold">ပရိုဖိုင်</h1>
           </div>
         </div>
       </header>
@@ -171,6 +179,11 @@ export default function Profile() {
                       {isAdmin && (
                         <BadgeCheck className="h-6 w-6 text-blue-500 fill-blue-500/20" />
                       )}
+                    </div>
+                    {/* Follower counts */}
+                    <div className="flex items-center justify-center sm:justify-start gap-4 text-sm text-muted-foreground">
+                      <span><strong className="text-foreground">{followCounts?.followers || 0}</strong> followers</span>
+                      <span><strong className="text-foreground">{followCounts?.following || 0}</strong> following</span>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 text-muted-foreground">
                       <div className="flex items-center justify-center sm:justify-start gap-2">

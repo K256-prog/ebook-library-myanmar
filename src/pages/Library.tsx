@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, Bookmark } from 'lucide-react';
+import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, Bookmark, MessageCircle } from 'lucide-react';
 import { NotificationBell } from '@/components/NotificationBell';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { useNavigate } from 'react-router-dom';
@@ -425,6 +425,15 @@ export default function Library() {
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2">
+              {/* Messages Button */}
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => navigate('/messages')}
+                className="relative"
+              >
+                <MessageCircle className="h-5 w-5" />
+              </Button>
 
               {/* Notification Bell */}
               <NotificationBell />
