@@ -1,9 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Tables, TablesInsert } from '@/integrations/supabase/types';
+import { useState, useEffect } from 'react';
 
 type Book = Tables<'books'>;
 type BookInsert = TablesInsert<'books'>;
+
+// Debounce hook for search
+function useDebouncedValue<T>(value: T, delay: number = 300): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+
+  return debouncedValue;
+}
 
 export function useBooks() {
   return useQuery({
@@ -137,20 +153,22 @@ export function useUpdateBook() {
 }
 
 export function useSearchBooks(query: string) {
+  const debouncedQuery = useDebouncedValue(query, 300);
+  
   return useQuery({
-    queryKey: ['books', 'search', query],
+    queryKey: ['books', 'search', debouncedQuery],
     queryFn: async () => {
-      if (!query.trim()) return [];
+      if (!debouncedQuery.trim()) return [];
       
       const { data, error } = await supabase
         .from('books')
         .select('*')
-        .or(`title.ilike.%${query}%,author.ilike.%${query}%`)
+        .or(`title.ilike.%${debouncedQuery}%,author.ilike.%${debouncedQuery}%`)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as Book[];
     },
-    enabled: query.trim().length > 0,
+    enabled: debouncedQuery.trim().length > 0,
   });
 }
