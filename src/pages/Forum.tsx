@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,6 @@ import { BookOpen, Download, LogOut, Settings, ArrowLeft } from 'lucide-react';
 import { useUserDownloads } from '@/hooks/useDownloads';
 import DownloadsList from '@/components/DownloadsList';
 import SocialForum from '@/components/SocialForum';
-import { useState } from 'react';
 
 export default function Forum() {
   const navigate = useNavigate();
