@@ -121,10 +121,10 @@ function RequestCard({ request }: { request: BookRequest }) {
             <p className={isExpanded ? '' : 'line-clamp-3'}>
               {request.description}
             </p>
-            {request.description.length > 150 && (
+            {request.description.length > 80 && (
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="text-primary hover:underline mt-1 text-sm font-medium"
+                className="text-primary hover:underline mt-1 text-sm font-medium block"
               >
                 {isExpanded ? 'ပြန်သိမ်းရန်' : '...ဆက်ဖတ်ရန်'}
               </button>
