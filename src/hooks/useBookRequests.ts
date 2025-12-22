@@ -11,6 +11,7 @@ export interface BookRequest {
   created_at: string;
   updated_at: string;
   user_name?: string;
+  user_is_admin?: boolean;
   likes_count: number;
   user_has_liked: boolean;
 }
@@ -53,7 +54,17 @@ export function useBookRequests() {
 
       if (profilesError) throw profilesError;
 
+      // Fetch admin roles for users
+      const { data: adminRoles, error: rolesError } = await supabase
+        .from('user_roles')
+        .select('user_id, role')
+        .in('user_id', userIds)
+        .eq('role', 'admin');
+
+      if (rolesError) throw rolesError;
+
       const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
+      const adminSet = new Set(adminRoles.map(r => r.user_id));
       const likesCountMap = new Map<string, number>();
       const userLikedSet = new Set(userLikes.map(l => l.request_id));
 
@@ -64,6 +75,7 @@ export function useBookRequests() {
       return requests.map(request => ({
         ...request,
         user_name: profileMap.get(request.user_id) || 'အမည်မသိ',
+        user_is_admin: adminSet.has(request.user_id),
         likes_count: likesCountMap.get(request.id) || 0,
         user_has_liked: userLikedSet.has(request.id),
       })) as BookRequest[];

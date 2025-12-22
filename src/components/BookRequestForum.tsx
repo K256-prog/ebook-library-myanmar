@@ -28,7 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Heart, MessageSquarePlus, Upload, User, Calendar, Trash2 } from 'lucide-react';
+import { Heart, MessageSquarePlus, Upload, User, Calendar, Trash2, BadgeCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 
@@ -135,7 +135,12 @@ function RequestCard({ request }: { request: BookRequest }) {
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <User className="h-4 w-4" />
-            <span>တင်ပေးသူ - {request.user_name}</span>
+            <span className="flex items-center gap-1">
+              တင်ပေးသူ - {request.user_name}
+              {request.user_is_admin && (
+                <BadgeCheck className="h-4 w-4 text-blue-500 fill-blue-500/20" />
+              )}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4" />
