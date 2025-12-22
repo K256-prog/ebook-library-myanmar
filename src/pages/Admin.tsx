@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAdminUsers, useBanUser, useResetUserPassword } from '@/hooks/useUsers';
+import { useAdminUsers, useBanUser, useResetUserPassword, useDeleteUser } from '@/hooks/useUsers';
 import { useBooks, useCreateBook, useDeleteBook, useUpdateBook } from '@/hooks/useBooks';
 import { Tables } from '@/integrations/supabase/types';
 import {
@@ -128,8 +128,10 @@ function ResetPasswordDialog({
 function UsersTable() {
   const { data: users, isLoading } = useAdminUsers();
   const banUser = useBanUser();
+  const deleteUser = useDeleteUser();
   const { toast } = useToast();
   const [resetPasswordUser, setResetPasswordUser] = useState<{ id: string; full_name: string | null } | null>(null);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<{ id: string; full_name: string | null } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Filter users by name or email
@@ -157,6 +159,24 @@ function UsersTable() {
     }
   };
 
+  const handleDeleteUser = async () => {
+    if (!deleteUserTarget) return;
+    try {
+      await deleteUser.mutateAsync(deleteUserTarget.id);
+      toast({
+        title: 'အောင်မြင်ပါသည်',
+        description: 'အကောင့် ဖျက်ပြီးပါပြီ',
+      });
+      setDeleteUserTarget(null);
+    } catch (error) {
+      toast({
+        title: 'အမှား',
+        description: error instanceof Error ? error.message : 'အကောင့် ဖျက်ရန် မအောင်မြင်ပါ',
+        variant: 'destructive',
+      });
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -174,6 +194,27 @@ function UsersTable() {
         open={!!resetPasswordUser}
         onClose={() => setResetPasswordUser(null)}
       />
+
+      {/* Delete User Confirmation Dialog */}
+      <AlertDialog open={!!deleteUserTarget} onOpenChange={(open) => !open && setDeleteUserTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>အကောင့် ဖျက်ရန်</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteUserTarget?.full_name || 'ဤအသုံးပြုသူ'} ၏ အကောင့်ကို အပြီးအပိုင် ဖျက်ရန် သေချာပါသလား? ဤလုပ်ဆောင်ချက်ကို ပြန်လည် မရနိုင်ပါ။
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>ပယ်ဖျက်ရန်</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteUser}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteUser.isPending ? 'ဖျက်နေသည်...' : 'ဖျက်ရန်'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Search Bar */}
       <div className="mb-6">
@@ -221,33 +262,44 @@ function UsersTable() {
                 </div>
 
                 {user.user_role !== 'admin' && (
-                  <div className="flex gap-2 pt-2">
+                  <div className="flex flex-col gap-2 pt-2">
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => setResetPasswordUser({ id: user.id, full_name: user.full_name })}
+                      >
+                        <KeyRound className="h-4 w-4 mr-1" />
+                        စကားဝှက်ပြင်ရန်
+                      </Button>
+                      <Button
+                        variant={isBanned ? 'outline' : 'secondary'}
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleBan(user.id, isBanned)}
+                      >
+                        {isBanned ? (
+                          <>
+                            <CheckCircle className="h-4 w-4 mr-1" />
+                            ပြန်ဖွင့်ရန်
+                          </>
+                        ) : (
+                          <>
+                            <Ban className="h-4 w-4 mr-1" />
+                            ပိတ်ရန်
+                          </>
+                        )}
+                      </Button>
+                    </div>
                     <Button
-                      variant="outline"
+                      variant="destructive"
                       size="sm"
-                      className="flex-1"
-                      onClick={() => setResetPasswordUser({ id: user.id, full_name: user.full_name })}
+                      className="w-full"
+                      onClick={() => setDeleteUserTarget({ id: user.id, full_name: user.full_name })}
                     >
-                      <KeyRound className="h-4 w-4 mr-1" />
-                      စကားဝှက်ပြင်ရန်
-                    </Button>
-                    <Button
-                      variant={isBanned ? 'outline' : 'destructive'}
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => handleBan(user.id, isBanned)}
-                    >
-                      {isBanned ? (
-                        <>
-                          <CheckCircle className="h-4 w-4 mr-1" />
-                          ပြန်ဖွင့်ရန်
-                        </>
-                      ) : (
-                        <>
-                          <Ban className="h-4 w-4 mr-1" />
-                          ပိတ်ရန်
-                        </>
-                      )}
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      အကောင့်ဖျက်ရန်
                     </Button>
                   </div>
                 )}
@@ -320,7 +372,7 @@ function UsersTable() {
                           စကားဝှက်ပြင်ရန်
                         </Button>
                         <Button
-                          variant={isBanned ? 'outline' : 'destructive'}
+                          variant={isBanned ? 'outline' : 'secondary'}
                           size="sm"
                           onClick={() => handleBan(user.id, isBanned)}
                         >
@@ -335,6 +387,14 @@ function UsersTable() {
                               ပိတ်ရန်
                             </>
                           )}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setDeleteUserTarget({ id: user.id, full_name: user.full_name })}
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          ဖျက်ရန်
                         </Button>
                       </div>
                     )}
