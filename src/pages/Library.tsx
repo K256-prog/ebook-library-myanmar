@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBooks, useTodayBooks, useAuthors, useBooksByAuthor, useSearchBooks } from '@/hooks/useBooks';
 import { useUserProfile } from '@/hooks/useProfile';
+import { useIsBookmarked, useAddToReadingList, useRemoveFromReadingList } from '@/hooks/useReadingList';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2 } from 'lucide-react';
+import { BookOpen, Search, Download, Eye, LogOut, Settings, User, Loader2, Bookmark } from 'lucide-react';
 import { NotificationBell } from '@/components/NotificationBell';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { useNavigate } from 'react-router-dom';
@@ -38,8 +39,34 @@ function BookCard({ book, onDownloadStart, onDownloadProgress, onDownloadComplet
   const { mutate: recordDownload } = useRecordDownload();
   const [isDownloading, setIsDownloading] = useState(false);
   
+  const { data: isBookmarked } = useIsBookmarked(book.id);
+  const { mutate: addToReadingList, isPending: isAdding } = useAddToReadingList();
+  const { mutate: removeFromReadingList, isPending: isRemoving } = useRemoveFromReadingList();
+  
   const hasDownloadLink = !!book.drive_link;
   const hasReadLink = !!book.drive_link;
+
+  const handleBookmark = () => {
+    if (isBookmarked) {
+      removeFromReadingList(book.id, {
+        onSuccess: () => {
+          toast({
+            title: "ဖယ်ရှားပြီးပါပြီ",
+            description: "စာအုပ်ကို နောက်မှဖတ်ရန် စာရင်းမှ ဖယ်ရှားပြီးပါပြီ",
+          });
+        },
+      });
+    } else {
+      addToReadingList(book.id, {
+        onSuccess: () => {
+          toast({
+            title: "သိမ်းဆည်းပြီးပါပြီ",
+            description: "စာအုပ်ကို နောက်မှဖတ်ရန် စာရင်းသို့ ထည့်သွင်းပြီးပါပြီ",
+          });
+        },
+      });
+    }
+  };
 
   const handleRead = () => {
     navigate(`/read/${book.id}`);
@@ -155,6 +182,18 @@ function BookCard({ book, onDownloadStart, onDownloadProgress, onDownloadComplet
             <BookOpen className="h-12 w-12 text-muted-foreground" />
           </div>
         )}
+        {/* Bookmark Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className={`absolute top-2 left-2 h-8 w-8 rounded-full bg-background/80 backdrop-blur-sm hover:bg-background/90 ${
+            isBookmarked ? 'text-primary' : 'text-muted-foreground'
+          }`}
+          onClick={handleBookmark}
+          disabled={isAdding || isRemoving}
+        >
+          <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-current' : ''}`} />
+        </Button>
         {book.category && (
           <Badge className="absolute top-2 right-2 bg-primary/90">{book.category}</Badge>
         )}
